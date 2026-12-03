@@ -1,50 +1,35 @@
-# 🚗 DriveNova — Frontend
+# DriveNova public website
 
-- This is the frontend of the DriveNova project — a premium car rental platform featuring animated UI, dark mode toggle, category filtering, search, booking history and integrated authentication via Google/GitHub OAuth with JWT handoff from the backend.  
-- The client consumes REST APIs for cars, bookings, and contact, and manages session state via localStorage.
+This is the public website for my DriveNova car-rental project. It is made with HTML, CSS and regular JavaScript, so there is no frontend build step.
 
----
+## What is here
 
-## 🌐 Live Site
-👉 [DriveNova Frontend](https://drivenova.onrender.com)
+- `index.html` holds the website sections and booking/contact forms.
+- `style.css` controls the layout, responsive design, animations and dark mode.
+- `app.js` handles the car list, search, login, booking and contact requests. It also handles My Bookings, email verification and password reset links.
+- `config.js` contains the backend API address used by the website.
+- `fonts/` contains the custom font used in the design.
 
----
+## Run it locally
 
-## ⚡ Features
-- Clean and interactive user interface with animations
-- Search and browse from a wide catalog of cars
-- Authentication with JWT (Google/GitHub OAuth redirects back with token, stored in localStorage)
-- Booking and contact flows wired to backend endpoints with proper validation and toasts
-- Dark mode support for better accessibility
+1. Start the backend on `http://localhost:5000`.
+2. Open this folder in VS Code.
+3. Use the Live Server extension to open `index.html` on port `5500`.
 
----
+`config.js` automatically points to localhost when I run the website from localhost. On the live website it uses `https://drivenova-backend.onrender.com`.
 
-## 🛠️ Tech Stack
-- **HTML5, CSS3, JavaScript (Vanilla)**
-- **REST API integration** with configurable API base URL
-- **LocalStorage** for session management
+## Booking changes
 
----
+A customer must sign in before booking. The site sends the selected car ID, customer details, rental dates and chosen services to the backend. The price shown on the page is only an estimate; the backend checks the actual car price and calculates the final amount again.
 
-## 📂 Project Structure
-```plaintext
-frontend/
-├── index.html          # Main entry point
-├── style.css           # Stylesheet
-├── app.js              # Frontend logic and API calls
-│
-├── fonts/              # Custom fonts
-└── README.md           # Project documentation
-```
+Once the backend saves the booking, it marks it confirmed and sends the confirmation emails to the customer and owner right away. If the email provider is unavailable, the booking is still saved and the admin panel shows which email needs to be retried.
 
----
+## Sign-in
 
-## 🔗 Backend API
-The frontend connects to the backend hosted at:  
-👉 [https://drivenova-backend.onrender.com](https://drivenova-backend.onrender.com)
+Email/password, Google and GitHub sign-in still use the backend. Email/password users can verify their address and reset a forgotten password from the login window. Verification is optional and does not stop a customer from booking. Google and GitHub now return a one-time code to the site, and the site exchanges that code for its API token. The long-lived token is not placed in the address bar.
 
----
+## Deploy it
 
-## ⚠️ Important Notice
-This project is **owned by me** and is uploaded to GitHub **only for portfolio and deployment purposes**.  
-🚫 **Do not copy, redistribute, or claim this project as your own.**
+The public website is in its own `drive-nova-frontend` GitHub repository and currently runs on Render. It is a static HTML/CSS/JS site, so it should use a Render Static Site with the repository root as the publish directory and no build command. Keep the existing service if it is already set up that way.
+
+If the backend address ever changes, update `config.js` and push the frontend repository.

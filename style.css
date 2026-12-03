@@ -737,14 +737,14 @@ gap: var(--space-20);
     left: 2px;
     width: 30px;
     height: 30px;
-    background-color: var(--color-white); /* Light mode switch */
+    background-color: var(--color-white); /* Light mode thumb */
     border-radius: 50%;
     transition: transform 0.4s, background-color 0.4s, box-shadow 0.4s;
     box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
 
 /* Checked state (Dark Mode) */
-.theme-toggle__switch:checked + .theme-toggle__label::after {
+.theme-toggle_switch:checked + .theme-toggle_label::after {
     transform: translateX(26px); /* Move switch to the right */
 }
 
@@ -1551,73 +1551,52 @@ border-bottom: 1px solid var(--color-border);
 
 /* Login Modal Specific Styles */
 .login-modal-content {
-	text-align: center;
-	padding: var(--space-24);
+  text-align: center;
+  padding: var(--space-24);
 }
 
 .login-options {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-16);
-	margin-top: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
 }
 
 .login-option {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--space-8);
-	padding: var(--space-12);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius-base);
-	background: var(--color-surface);
-	color: var(--color-text);
-	cursor: pointer;
-	font-weight: var(--font-weight-medium);
-	transition: all var(--duration-fast) var(--ease-standard);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background: var(--color-surface);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+  transition: all var(--duration-fast) var(--ease-standard);
 }
 
 .login-option:hover:not(.disabled) {
-	background: var(--color-secondary);
-	transform: translateY(-1px);
+  background: var(--color-secondary);
+  transform: translateY(-1px);
 }
 
 .login-option.disabled {
-	cursor: not-allowed;
-	opacity: 0.6;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .login-option img {
-	width: 20px;
-	height: 20px;
-	transition: filter var(--duration-fast) var(--ease-standard);
+  width: 20px;
+  height: 20px;
 }
 
 .coming-soon {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-secondary);
-	margin-left: var(--space-4);
-	font-style: italic;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin-left: var(--space-4);
+  font-style: italic;
 }
-
-/* Style the buttons for dark mode within any modal */
-[data-color-scheme="dark"] .modal__content .login-option {
-	background: var(--color-charcoal-800);
-	border-color: rgba(var(--color-gray-400-rgb), 0.3);
-	color: var(--color-gray-200); /* Ensures text is light */
-}
-
-/* Style the button hover state for dark mode */
-[data-color-scheme="dark"] .modal__content .login-option:hover:not(.disabled) {
-	background: rgba(var(--color-gray-200-rgb), 0.1);
-	border-color: rgba(var(--color-gray-300-rgb), 0.5);
-}
-
-/* GitHub logo color to white only when in dark mode. */
-[data-color-scheme="dark"] img[src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756950613/github-logo_l0mgoo.png"] {
-	filter: invert(1);
-}
-
 
 /* Login Button Styles */
 .btn-nav-login {
@@ -2530,94 +2509,63 @@ border: 2px solid var(--color-border);
 .btn .spinner div:nth-child(11) { transform: rotate(300deg); animation-delay: -0.1s; }
 .btn .spinner div:nth-child(12) { transform: rotate(330deg); animation-delay: 0s; }
 
-/* Booking History Modal Styles */
-.modal__content--wide {
-    max-width: 800px;
-    width: 90%;
+
+
+/* Customer booking history */
+.my-bookings-dialog{max-width:760px}
+.my-bookings-subtitle{margin:5px 0 0;color:var(--color-text-secondary);font-size:12px}
+.my-bookings-content{padding:20px 24px 24px;display:grid;gap:14px}
+.my-bookings-empty{padding:28px 12px;text-align:center;color:var(--color-text-secondary)}
+.my-booking-card{border:1px solid var(--color-card-border);border-radius:12px;padding:16px;background:var(--color-background)}
+.my-booking-card__top,.my-booking-card__bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.my-booking-reference{color:var(--color-text-secondary);font-size:10px;letter-spacing:.7px;text-transform:uppercase}
+.my-booking-card h3{margin:4px 0 0;font-size:16px;color:var(--color-text)}
+.my-booking-status{border-radius:20px;padding:5px 10px;font-size:10px;font-weight:700;text-transform:capitalize;background:var(--color-secondary);color:var(--color-text)}
+.my-booking-status--confirmed{background:rgba(20,184,166,.14);color:#0f766e}
+.my-booking-status--cancelled{background:rgba(239,68,68,.12);color:#b42318}
+.my-booking-status--completed{background:rgba(59,130,246,.12);color:#1d4ed8}
+.my-booking-card__details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;padding:14px 0;border-top:1px solid var(--color-card-border-inner);border-bottom:1px solid var(--color-card-border-inner)}
+.my-booking-card__details div{display:grid;gap:4px}
+.my-booking-card__details span,.my-booking-card__details small{font-size:11px;color:var(--color-text-secondary)}
+.my-booking-card__details strong{font-size:13px;color:var(--color-text)}
+.my-booking-card__bottom span{font-size:11px;color:var(--color-text-secondary)}
+.my-booking-card__bottom strong{font-size:14px;color:var(--color-text)}
+@media(max-width:520px){.my-bookings-content{padding:14px}.my-booking-card{padding:13px}.my-booking-card__details{gap:8px}.my-booking-card__bottom{align-items:flex-start;flex-direction:column}}
+
+/* Small account links used in the sign-in and recovery screens. */
+.text-button {
+  display: block;
+  margin: 10px 0 0 auto;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color, #2563eb);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
 
-.booking-history-list {
-    max-height: 500px;
-    overflow-y: auto;
-    margin-top: var(--space-20);
-    padding: var(--space-20);
+#account-link-modal .modal__content p {
+  line-height: 1.6;
+  color: var(--text-secondary, #64748b);
 }
 
-.booking-item {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-base);
-    padding: var(--space-20);
-    margin-bottom: var(--space-16);
-    background: var(--color-surface);
+.verification-reminder {
+  margin: 12px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
 }
 
-.booking-item__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--space-16);
-    padding-bottom: var(--space-12);
-    border-bottom: 1px solid var(--color-border);
+.verification-reminder[hidden],
+#forgot-password-panel[hidden],
+#reset-password-panel[hidden] {
+  display: none !important;
 }
 
-.booking-item__header h3 {
-    margin: 0;
-    color: var(--color-primary);
-    font-size: var(--font-size-lg);
+.verification-reminder p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
-
-.booking-item__date {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-}
-
-.booking-item__details {
-    display: grid;
-    gap: var(--space-8);
-}
-
-.booking-detail {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-base);
-}
-
-.booking-detail strong {
-    color: var(--color-text);
-}
-
-.booking-amount {
-    margin-top: var(--space-8);
-    padding-top: var(--space-8);
-    border-top: 1px solid var(--color-border);
-}
-
-.booking-amount strong {
-    color: var(--color-primary);
-    font-size: var(--font-size-lg);
-}
-
-.no-bookings {
-    text-align: center;
-    padding: var(--space-32);
-    color: var(--color-text-secondary);
-}
-
-.error-message {
-    text-align: center;
-    padding: var(--space-32);
-    color: var(--color-error);
-}
-
-@media (max-width: 768px) {
-    .booking-item__header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-8);
-    }
-    
-    .booking-item__details {
-        font-size: var(--font-size-sm);
-    }
-}
-
