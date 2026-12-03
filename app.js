@@ -309,7 +309,7 @@ async function handleEmailLogin(event) {
         // Restore button state
         loginButton.disabled = false;
         loginButton.innerHTML = originalButtonText;
-    }
+    } 
 }
 
 // EMAIL REGISTRATION

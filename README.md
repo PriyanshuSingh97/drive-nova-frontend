@@ -33,4 +33,3 @@ Email/password, Google and GitHub sign-in still use the backend. Email/password 
 The public website is in its own `drive-nova-frontend` GitHub repository and currently runs on Render. It is a static HTML/CSS/JS site, so it should use a Render Static Site with the repository root as the publish directory and no build command. Keep the existing service if it is already set up that way.
 
 If the backend address ever changes, update `config.js` and push the frontend repository.
- 
