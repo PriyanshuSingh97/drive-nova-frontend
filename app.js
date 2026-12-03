@@ -9,7 +9,7 @@ let fleetCarsCache = null;
 let fleetCarsRequest = null;
 let lastModalFocus = null;
 
-// OAuth now returns a short-lived, one-time code instead of putting a long-lived JWT in the URL.
+// OAuth returns a short-lived code.
 (async function finishOAuthSignIn() {
   const queryParams = new URLSearchParams(window.location.search);
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
