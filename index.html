@@ -1,279 +1,232 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>DriveNova - Premium Car Rentals in India</title>
-    <meta name="description" content="Premium car rental services in India. Luxury cars, electric vehicles, SUVs and sedans available for rent.">
-    <meta name="theme-color" content="#000000">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="DriveNova - Premium Car Rentals in India">
-    <meta property="og:description" content="Explore premium cars, compare your options and book your next drive with DriveNova.">
-    <meta property="og:url" content="https://drivenova.onrender.com/">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="DriveNova - Premium Car Rentals in India">
-    <meta name="twitter:description" content="Explore premium cars and book your next drive with DriveNova.">
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('drivenova-theme');
-          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          document.documentElement.setAttribute('data-color-scheme', dark ? 'dark' : 'light');
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', dark ? '#000000' : '#f4f6fb');
-        } catch (e) {}
-      })();
-    </script>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveNova - Premium Car Rentals in India</title>
+  <meta name="description" content="Premium car rental services in India. Luxury cars, electric vehicles, SUVs and sedans available for rent." />
+  <meta name="theme-color" content="#f5f6f8" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="DriveNova - Premium Car Rentals in India" />
+  <meta property="og:description" content="Explore premium cars, compare your options and book your next drive with DriveNova." />
+  <meta property="og:url" content="https://drivenova.onrender.com/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="DriveNova - Premium Car Rentals in India" />
+  <meta name="twitter:description" content="Explore premium cars and book your next drive with DriveNova." />
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var theme = null;
+      try { theme = localStorage.getItem('drivenova-theme'); } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      root.setAttribute('data-color-scheme', theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0a0a' : '#f5f6f8');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<!-- Soft ambient glow behind frosted glass surfaces -->
-<div class="ambient-bg" aria-hidden="true">
-  <span class="ambient-orb ambient-orb--one"></span>
-  <span class="ambient-orb ambient-orb--two"></span>
-  <span class="ambient-orb ambient-orb--three"></span>
-</div>
+<div class="scroll-progress" aria-hidden="true"></div>
 
-<header class="header" id="header">
-  <div class="container">
-    <nav class="nav" aria-label="Primary navigation">
-      <button type="button" class="nav__hamburger mobile-only" id="nav-hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu-mobile">
-        <span></span>
-        <span></span>
-        <span></span>
+<header>
+  <nav class="navbar" aria-label="Primary">
+    <a href="#home" class="nav-brand" aria-label="DriveNova, back to top">DriveNova<span aria-hidden="true">.</span></a>
+
+    <ul id="nav-ul" class="nav-links">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#fleet">Fleet</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+      <li class="nav-mobile-auth" id="nav-menu-mobile-login"></li>
+      <li class="nav-indicator" aria-hidden="true"></li>
+    </ul>
+
+    <div class="nav-actions">
+      <div id="nav-menu-desktop-login" class="nav-desktop-auth"></div>
+      <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false">
+        <i class="fas fa-moon" aria-hidden="true"></i>
+        <i class="fas fa-sun" aria-hidden="true"></i>
       </button>
-
-      <a href="#home" class="nav__logo">
-        <span>DriveNova</span>
-      </a>
-
-      <ul class="nav__menu desktop-only" id="nav-menu-desktop">
-        <li class="nav__item"><a href="#home" class="nav__link is-active">Home</a></li>
-        <li class="nav__item"><a href="#fleet" class="nav__link">Fleet</a></li>
-        <li class="nav__item"><a href="#about" class="nav__link">About</a></li>
-        <li class="nav__item"><a href="#contact" class="nav__link">Contact</a></li>
-      </ul>
-
-      <div class="nav__controls desktop-only">
-        <div id="nav-menu-desktop-login" class="nav__auth"></div>
-        <div class="theme-toggle" id="theme-toggle">
-          <input type="checkbox" id="theme-switch" class="theme-toggle__switch" aria-label="Toggle dark mode">
-          <label for="theme-switch" class="theme-toggle__label" title="Switch theme">
-            <span class="theme-icon theme-icon--sun" aria-hidden="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
-            </span>
-            <span class="theme-icon theme-icon--moon" aria-hidden="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <div class="theme-toggle mobile-only mobile-theme-toggle" id="mobile-theme-toggle">
-        <input type="checkbox" id="mobile-theme-switch" class="theme-toggle__switch" aria-label="Toggle dark mode">
-        <label for="mobile-theme-switch" class="theme-toggle__label" title="Switch theme">
-          <span class="theme-icon theme-icon--sun" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
-          </span>
-          <span class="theme-icon theme-icon--moon" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          </span>
-        </label>
-      </div>
-    </nav>
-  </div>
+      <button type="button" class="icon-btn hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-ul">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+        <i class="fas fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+  </nav>
 </header>
 
-<!-- Mobile Drawer -->
-<div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop" hidden></div>
-<ul class="nav__menu mobile-only" id="nav-menu-mobile" aria-label="Mobile navigation">
-  <li class="nav__item"><a href="#home" class="nav__link">Home</a></li>
-  <li class="nav__item"><a href="#fleet" class="nav__link">Fleet</a></li>
-  <li class="nav__item"><a href="#about" class="nav__link">About</a></li>
-  <li class="nav__item"><a href="#contact" class="nav__link">Contact</a></li>
-  <li class="nav__item nav__item--auth" id="nav-menu-mobile-login"></li>
-</ul>
-
-<section class="hero" id="home">
-  <div class="hero__background" aria-hidden="true"></div>
-  <div class="container">
-    <div class="hero__content">
-      <p class="hero__eyebrow glass-pill">Across 12 major Indian cities</p>
+<main id="main">
+  <section class="hero" id="home">
+    <div class="hero__inner">
+      <p class="hero__eyebrow">Across 12 major Indian cities</p>
       <h1 class="hero__title">Premium Car Rentals in India</h1>
       <p class="hero__description">Luxury sedans, electric vehicles, and spacious SUVs delivered to your doorstep with transparent daily pricing and 24/7 support.</p>
-      <div class="hero__search-bar-container">
-        <div class="search-container glass-surface">
-          <input type="text" id="hero-search-input" placeholder="Search cars (e.g. Mercedes, BMW, Tesla)..." class="search-input" autocomplete="off" aria-label="Search cars" aria-expanded="false" aria-controls="hero-search-results">
-          <button type="button" id="hero-search-button" class="btn--search" aria-label="Search fleet">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+      <div class="hero__search-wrap">
+        <div class="search-container glass">
+          <input type="text" id="hero-search-input" placeholder="Search cars (e.g. Mercedes, BMW, Tesla)..." class="search-input" autocomplete="off" aria-label="Search cars" aria-expanded="false" aria-controls="hero-search-results" />
+          <button type="button" id="hero-search-button" class="btn-search" aria-label="Search fleet">
+            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
           </button>
-          <div id="hero-search-results" class="search-results glass-surface" role="listbox" aria-label="Matching cars"></div>
+          <div id="hero-search-results" class="search-results" role="listbox" aria-label="Matching cars"></div>
         </div>
       </div>
       <div class="hero__actions">
-        <a href="#fleet" class="btn btn--primary btn--hero">Explore Fleet</a>
+        <a href="#fleet" class="btn">Explore Fleet <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
       </div>
     </div>
-  </div>
-</section>
+    <a href="#fleet" class="scroll-cue" aria-label="Scroll to Fleet section"><span class="mouse" aria-hidden="true"></span>Scroll</a>
+  </section>
 
-<section class="fleet" id="fleet">
-  <div class="container">
-    <div class="section-header">
-      <h2 class="section-title">Our Premium Fleet</h2>
-      <p class="section-description">Choose from our collection of maintained sedans, SUVs, electric and luxury vehicles</p>
+  <section class="section" id="fleet">
+    <div class="section-head">
+      <span class="eyebrow">Fleet</span>
+      <h2>Our Premium Fleet</h2>
+      <p>Choose from our collection of maintained sedans, SUVs, electric and luxury vehicles.</p>
     </div>
 
-    <div class="fleet__filters" role="tablist" aria-label="Filter cars by category">
-      <button type="button" class="filter-btn glass-pill active" data-filter="all">All Cars</button>
-      <button type="button" class="filter-btn glass-pill" data-filter="luxury">Luxury</button>
-      <button type="button" class="filter-btn glass-pill" data-filter="electric">Electric</button>
-      <button type="button" class="filter-btn glass-pill" data-filter="suv">SUVs</button>
-      <button type="button" class="filter-btn glass-pill" data-filter="sedan">Sedans</button>
+    <div class="chips" role="tablist" aria-label="Filter cars by category">
+      <button type="button" class="chip filter-btn active" data-filter="all" aria-pressed="true">All Cars</button>
+      <button type="button" class="chip filter-btn" data-filter="luxury" aria-pressed="false">Luxury</button>
+      <button type="button" class="chip filter-btn" data-filter="electric" aria-pressed="false">Electric</button>
+      <button type="button" class="chip filter-btn" data-filter="suv" aria-pressed="false">SUVs</button>
+      <button type="button" class="chip filter-btn" data-filter="sedan" aria-pressed="false">Sedans</button>
     </div>
     <p id="fleet-meta" class="fleet__meta" aria-live="polite"></p>
 
     <div class="fleet__grid" id="cars-container"></div>
-  </div>
-</section>
+  </section>
 
-<section class="features">
-  <div class="container">
-    <div class="section-header">
-      <h2 class="section-title">Why Choose DriveNova?</h2>
-      <p class="section-description">Everything included for a smooth, stress-free rental</p>
+  <section class="section" id="features">
+    <div class="section-head">
+      <span class="eyebrow">Why DriveNova</span>
+      <h2>Everything included for a smooth ride</h2>
+      <p>Simple booking, clear daily rates, and reliable support.</p>
     </div>
     <div class="features__grid">
-      <div class="feature-card glass-surface">
-        <div class="feature-card__icon" aria-hidden="true">🕒</div>
-        <h3 class="feature-card__title">24/7 Support</h3>
-        <p class="feature-card__description">Round-the-clock customer support whenever you need help on the road.</p>
-      </div>
-      <div class="feature-card glass-surface">
-        <div class="feature-card__icon" aria-hidden="true">🛡️</div>
-        <h3 class="feature-card__title">Insurance Included</h3>
-        <p class="feature-card__description">Comprehensive insurance coverage comes standard with every booking.</p>
-      </div>
-      <div class="feature-card glass-surface">
-        <div class="feature-card__icon" aria-hidden="true">🚚</div>
-        <h3 class="feature-card__title">Free Delivery</h3>
-        <p class="feature-card__description">Complimentary car delivery directly to your doorstep or airport terminal.</p>
-      </div>
-      <div class="feature-card glass-surface">
-        <div class="feature-card__icon" aria-hidden="true">💰</div>
-        <h3 class="feature-card__title">No Hidden Charges</h3>
-        <p class="feature-card__description">Clear daily rates with total price calculated upfront before you confirm.</p>
-      </div>
-      <div class="feature-card glass-surface">
-        <div class="feature-card__icon" aria-hidden="true">👨‍✈️</div>
-        <h3 class="feature-card__title">Professional Drivers</h3>
-        <p class="feature-card__description">Experienced chauffeurs available as an optional add-on for any trip.</p>
-      </div>
-      <div class="feature-card glass-surface">
-        <div class="feature-card__icon" aria-hidden="true">⚡</div>
-        <h3 class="feature-card__title">Instant Booking</h3>
-        <p class="feature-card__description">Book online in under a minute and get instant email confirmation.</p>
-      </div>
+      <article class="feature-card card">
+        <div class="feature-icon"><i class="fas fa-clock" aria-hidden="true"></i></div>
+        <h3>24/7 Support</h3>
+        <p>Round-the-clock customer support whenever you need help on the road.</p>
+      </article>
+      <article class="feature-card card">
+        <div class="feature-icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></div>
+        <h3>Insurance Included</h3>
+        <p>Comprehensive insurance coverage comes standard with every booking.</p>
+      </article>
+      <article class="feature-card card">
+        <div class="feature-icon"><i class="fas fa-truck" aria-hidden="true"></i></div>
+        <h3>Free Delivery</h3>
+        <p>Complimentary car delivery directly to your doorstep or airport terminal.</p>
+      </article>
+      <article class="feature-card card">
+        <div class="feature-icon"><i class="fas fa-indian-rupee-sign" aria-hidden="true"></i></div>
+        <h3>No Hidden Charges</h3>
+        <p>Clear daily rates with total price calculated upfront before you confirm.</p>
+      </article>
+      <article class="feature-card card">
+        <div class="feature-icon"><i class="fas fa-user-tie" aria-hidden="true"></i></div>
+        <h3>Professional Drivers</h3>
+        <p>Experienced chauffeurs available as an optional add-on for any trip.</p>
+      </article>
+      <article class="feature-card card">
+        <div class="feature-icon"><i class="fas fa-bolt" aria-hidden="true"></i></div>
+        <h3>Instant Booking</h3>
+        <p>Book online in under a minute and get instant email confirmation.</p>
+      </article>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="about" id="about">
-  <div class="container">
+  <section class="section" id="about">
     <div class="about__content">
       <div class="about__text">
-        <h2 class="section-title">About DriveNova</h2>
+        <div class="section-head">
+          <span class="eyebrow">About</span>
+          <h2>About DriveNova</h2>
+        </div>
         <p>DriveNova is a car rental service built around reliability, clean vehicles, and simple online booking. Whether you need a luxury sedan for a wedding, an electric car for city commutes, or an SUV for a weekend road trip, we have you covered.</p>
         <p>Every booking is verified in real time against our availability calendar so the car you pick is actually ready when you need it.</p>
         <div class="about__stats">
-          <div class="stat glass-surface">
-            <h3>60+</h3>
-            <p>Vehicles</p>
-          </div>
-          <div class="stat glass-surface">
-            <h3>12</h3>
-            <p>Cities Covered</p>
-          </div>
-          <div class="stat glass-surface">
-            <h3>5000+</h3>
-            <p>Happy Customers</p>
-          </div>
-          <div class="stat glass-surface">
-            <h3>24/7</h3>
-            <p>Support</p>
-          </div>
+          <div class="stat card"><h3>60+</h3><p>Vehicles</p></div>
+          <div class="stat card"><h3>12</h3><p>Cities Covered</p></div>
+          <div class="stat card"><h3>5000+</h3><p>Happy Customers</p></div>
+          <div class="stat card"><h3>24/7</h3><p>Support</p></div>
         </div>
       </div>
       <div class="about__image">
-        <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1757222493/Mercedes_S-Class_ze66qj.jpg" alt="DriveNova Mercedes S-Class" class="about__img" loading="lazy">
+        <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1757222493/Mercedes_S-Class_ze66qj.jpg" alt="DriveNova Mercedes S-Class" class="about__img" loading="lazy" />
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="contact" id="contact">
-  <div class="container">
-    <div class="section-header">
-      <h2 class="section-title">Get In Touch</h2>
-      <p class="section-description">Questions about a car or custom trip? Drop us a message.</p>
+  <section class="section" id="contact">
+    <div class="section-head">
+      <span class="eyebrow">Contact</span>
+      <h2>Get In Touch</h2>
+      <p>Questions about a car or custom trip? Drop us a message.</p>
     </div>
 
     <div class="contact__content">
       <div class="contact__info">
-        <div class="contact__item glass-surface">
-          <h3>Address</h3>
-          <p>176 Model Town<br>New Delhi - 110001, India</p>
+        <div class="contact-card card">
+          <i class="fas fa-location-dot" aria-hidden="true"></i>
+          <div><span class="c-label">Address</span><p class="c-value">176 Model Town, New Delhi - 110001</p></div>
         </div>
-        <div class="contact__item glass-surface">
-          <h3>Phone</h3>
-          <p>+91 97xxxxxxxx</p>
+        <div class="contact-card card">
+          <i class="fas fa-phone" aria-hidden="true"></i>
+          <div><span class="c-label">Phone</span><p class="c-value">+91 97xxxxxxxx</p></div>
         </div>
-        <div class="contact__item glass-surface">
-          <h3>Email</h3>
-          <p>info@drivenova.com</p>
+        <div class="contact-card card">
+          <i class="fas fa-envelope" aria-hidden="true"></i>
+          <div><span class="c-label">Email</span><p class="c-value">info@drivenova.com</p></div>
         </div>
-        <div class="contact__item glass-surface">
-          <h3>Hours</h3>
-          <p>24/7 Service Available</p>
+        <div class="contact-card card">
+          <i class="fas fa-clock" aria-hidden="true"></i>
+          <div><span class="c-label">Hours</span><p class="c-value">24/7 Service Available</p></div>
         </div>
       </div>
 
-      <form class="contact__form glass-surface" id="contact-form">
+      <form class="contact__form card" id="contact-form">
         <div class="form-group">
           <label for="contact-name" class="form-label">Name</label>
-          <input type="text" id="contact-name" name="name" class="form-control" autocomplete="name" required>
+          <input type="text" id="contact-name" name="name" class="form-control" autocomplete="name" required />
         </div>
-        <div class="form-group">
-          <label for="contact-email" class="form-label">Email</label>
-          <input type="email" id="contact-email" name="email" class="form-control" autocomplete="email" required>
-        </div>
-        <div class="form-group">
-          <label for="contact-phone" class="form-label">Phone</label>
-          <input type="tel" id="contact-phone" name="phone" class="form-control" autocomplete="tel" required>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="contact-email" class="form-label">Email</label>
+            <input type="email" id="contact-email" name="email" class="form-control" autocomplete="email" required />
+          </div>
+          <div class="form-group">
+            <label for="contact-phone" class="form-label">Phone</label>
+            <input type="tel" id="contact-phone" name="phone" class="form-control" autocomplete="tel" required />
+          </div>
         </div>
         <div class="form-group">
           <label for="contact-message" class="form-label">Message</label>
           <textarea id="contact-message" name="message" class="form-control" rows="5" required></textarea>
         </div>
-        <button type="submit" class="btn btn--primary btn--full-width" id="contact-submit-btn">Send Message</button>
+        <button type="submit" class="btn btn--full" id="contact-submit-btn">Send Message</button>
         <p id="contact-status" class="form-status" aria-live="polite"></p>
       </form>
     </div>
-  </div>
-</section>
+  </section>
+</main>
 
 <!-- Login Modal -->
 <div id="login-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
   <div class="modal__overlay"></div>
-  <div class="modal__content glass-modal">
+  <div class="modal__content">
     <div class="modal__header">
       <h2 id="login-modal-title">Login to DriveNova</h2>
       <button id="login-modal-close" class="modal__close" type="button" aria-label="Close login window">&times;</button>
     </div>
-    <div class="login-modal-content">
+    <div class="modal__body">
       <div class="auth-tabs" role="tablist">
         <button type="button" class="auth-tab active" data-auth-tab="login">Login</button>
         <button type="button" class="auth-tab" data-auth-tab="register">Register</button>
@@ -282,12 +235,12 @@
       <div id="login-form" class="auth-form active">
         <form id="email-login-form">
           <div class="form-group">
-            <input type="email" id="login-email" placeholder="Email" autocomplete="email" required>
+            <input type="email" id="login-email" class="form-control" placeholder="Email" autocomplete="email" required />
           </div>
           <div class="form-group">
-            <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" required>
+            <input type="password" id="login-password" class="form-control" placeholder="Password" autocomplete="current-password" required />
           </div>
-          <button type="submit" class="btn btn--primary btn--full-width">Login with Email</button>
+          <button type="submit" class="btn btn--full">Login with Email</button>
           <button type="button" class="text-button" id="open-forgot-password">Forgot password?</button>
         </form>
 
@@ -295,11 +248,11 @@
 
         <div class="login-options">
           <button type="button" id="google-login-login" class="login-option">
-            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756804446/g-logo_vap9w9.png" alt="Google logo">
+            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756804446/g-logo_vap9w9.png" alt="Google logo" />
             Continue with Google
           </button>
           <button type="button" id="github-login-login" class="login-option">
-            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756950613/github-logo_l0mgoo.png" alt="GitHub logo">
+            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756950613/github-logo_l0mgoo.png" alt="GitHub logo" />
             Continue with GitHub
           </button>
         </div>
@@ -308,26 +261,26 @@
       <div id="register-form" class="auth-form">
         <form id="email-register-form">
           <div class="form-group">
-            <input type="text" id="register-username" placeholder="Full name" autocomplete="name" required>
+            <input type="text" id="register-username" class="form-control" placeholder="Full name" autocomplete="name" required />
           </div>
           <div class="form-group">
-            <input type="email" id="register-email" placeholder="Email" autocomplete="email" required>
+            <input type="email" id="register-email" class="form-control" placeholder="Email" autocomplete="email" required />
           </div>
           <div class="form-group">
-            <input type="password" id="register-password" placeholder="Password (min 8 characters)" autocomplete="new-password" minlength="8" required>
+            <input type="password" id="register-password" class="form-control" placeholder="Password (min 8 characters)" autocomplete="new-password" minlength="8" required />
           </div>
-          <button type="submit" class="btn btn--primary btn--full-width">Create Account</button>
+          <button type="submit" class="btn btn--full">Create Account</button>
         </form>
 
         <div class="auth-divider"><span>or continue with</span></div>
 
         <div class="login-options">
           <button type="button" id="google-login-register" class="login-option">
-            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756804446/g-logo_vap9w9.png" alt="Google logo">
+            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756804446/g-logo_vap9w9.png" alt="Google logo" />
             Continue with Google
           </button>
           <button type="button" id="github-login-register" class="login-option">
-            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756950613/github-logo_l0mgoo.png" alt="GitHub logo">
+            <img src="https://res.cloudinary.com/dtvyar9as/image/upload/v1756950613/github-logo_l0mgoo.png" alt="GitHub logo" />
             Continue with GitHub
           </button>
         </div>
@@ -339,31 +292,31 @@
 <!-- Password Reset Modal -->
 <div id="account-link-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="account-link-title">
   <div class="modal__overlay" id="account-link-overlay"></div>
-  <div class="modal__content glass-modal">
+  <div class="modal__content">
     <div class="modal__header">
       <h2 id="account-link-title">Account help</h2>
       <button id="account-link-close" class="modal__close" type="button" aria-label="Close account help">&times;</button>
     </div>
     <div class="modal__body">
       <div id="forgot-password-panel">
-        <p>Enter the email linked to your DriveNova account. If it matches, we'll send a reset link.</p>
+        <p class="muted-text">Enter the email linked to your DriveNova account. If it matches, we'll send a reset link.</p>
         <form id="forgot-password-form">
           <div class="form-group">
-            <input type="email" id="forgot-password-email" placeholder="Email address" autocomplete="email" required>
+            <input type="email" id="forgot-password-email" class="form-control" placeholder="Email address" autocomplete="email" required />
           </div>
-          <button type="submit" class="btn btn--primary btn--full-width">Send reset link</button>
+          <button type="submit" class="btn btn--full">Send reset link</button>
         </form>
       </div>
       <div id="reset-password-panel" hidden>
-        <p>Choose a new password for your account.</p>
+        <p class="muted-text">Choose a new password for your account.</p>
         <form id="reset-password-form">
           <div class="form-group">
-            <input type="password" id="reset-password-value" placeholder="New password (8–128 characters)" autocomplete="new-password" minlength="8" required>
+            <input type="password" id="reset-password-value" class="form-control" placeholder="New password (8–128 characters)" autocomplete="new-password" minlength="8" required />
           </div>
           <div class="form-group">
-            <input type="password" id="reset-password-confirm" placeholder="Confirm new password" autocomplete="new-password" minlength="8" required>
+            <input type="password" id="reset-password-confirm" class="form-control" placeholder="Confirm new password" autocomplete="new-password" minlength="8" required />
           </div>
-          <button type="submit" class="btn btn--primary btn--full-width">Update password</button>
+          <button type="submit" class="btn btn--full">Update password</button>
         </form>
       </div>
     </div>
@@ -373,43 +326,43 @@
 <!-- Booking Modal -->
 <div class="modal hidden" id="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
   <div class="modal__overlay" id="modal-overlay"></div>
-  <div class="modal__content glass-modal">
+  <div class="modal__content">
     <div class="modal__header">
       <h2 id="booking-modal-title">Book Your Drive</h2>
       <button class="modal__close" id="modal-close" type="button" aria-label="Close booking window">&times;</button>
     </div>
 
-    <form id="booking-form" class="booking-form">
-      <div class="booking-form__group">
+    <form id="booking-form" class="modal__body">
+      <div class="form-group">
         <label for="book-name" class="form-label">Full Name</label>
-        <input type="text" id="book-name" name="name" class="form-control" required>
+        <input type="text" id="book-name" name="name" class="form-control" required />
       </div>
-      <div class="booking-form__row">
-        <div class="booking-form__group">
+      <div class="form-row">
+        <div class="form-group">
           <label for="book-email" class="form-label">Email</label>
-          <input type="email" id="book-email" name="email" class="form-control" required>
+          <input type="email" id="book-email" name="email" class="form-control" required />
         </div>
-        <div class="booking-form__group">
+        <div class="form-group">
           <label for="book-phone" class="form-label">Phone</label>
-          <input type="tel" id="book-phone" name="phone" class="form-control" required>
+          <input type="tel" id="book-phone" name="phone" class="form-control" required />
         </div>
       </div>
-      <div class="booking-form__group">
+      <div class="form-group">
         <label for="book-car" class="form-label">Selected Car</label>
-        <input type="text" id="book-car" name="car_model" class="form-control" readonly required>
+        <input type="text" id="book-car" name="car_model" class="form-control" readonly required />
       </div>
-      <div class="booking-form__row">
-        <div class="booking-form__group">
+      <div class="form-row">
+        <div class="form-group">
           <label for="book-pickup-date" class="form-label">Pickup Date</label>
-          <input type="date" id="book-pickup-date" name="pickup_date" class="form-control" required>
+          <input type="date" id="book-pickup-date" name="pickup_date" class="form-control" required />
         </div>
-        <div class="booking-form__group">
+        <div class="form-group">
           <label for="book-dropoff-date" class="form-label">Drop-off Date</label>
-          <input type="date" id="book-dropoff-date" name="dropoff_date" class="form-control" required>
+          <input type="date" id="book-dropoff-date" name="dropoff_date" class="form-control" required />
         </div>
       </div>
-      <div class="booking-form__row">
-        <div class="booking-form__group">
+      <div class="form-row">
+        <div class="form-group">
           <label for="book-pickup-location" class="form-label">Pickup Location</label>
           <select id="book-pickup-location" name="pickup_location" class="form-control" required>
             <option value="">Select City</option>
@@ -427,7 +380,7 @@
             <option value="Lucknow">Lucknow</option>
           </select>
         </div>
-        <div class="booking-form__group">
+        <div class="form-group">
           <label for="book-dropoff-location" class="form-label">Drop-off Location</label>
           <select id="book-dropoff-location" name="dropoff_location" class="form-control" required>
             <option value="">Select City</option>
@@ -446,32 +399,32 @@
           </select>
         </div>
       </div>
-      <div class="booking-form__group">
+      <div class="form-group">
         <label class="form-label">Additional Services</label>
         <div class="checkbox-group">
           <label class="checkbox-label">
-            <input type="checkbox" id="driver-service" name="services[]" value="Professional Driver">
+            <input type="checkbox" id="driver-service" name="services[]" value="Professional Driver" />
             <span>Professional Driver</span>
             <small>+₹1,500/day</small>
           </label>
           <label class="checkbox-label">
-            <input type="checkbox" id="gps-service" name="services[]" value="GPS Navigation">
+            <input type="checkbox" id="gps-service" name="services[]" value="GPS Navigation" />
             <span>GPS Navigation</span>
             <small>+₹500/day</small>
           </label>
           <label class="checkbox-label">
-            <input type="checkbox" id="insurance-service" name="services[]" value="Extended Insurance">
+            <input type="checkbox" id="insurance-service" name="services[]" value="Extended Insurance" />
             <span>Extended Insurance</span>
             <small>+₹500/day</small>
           </label>
         </div>
       </div>
-      <div class="booking-form__total">
-        <span class="booking-form__total-label">Estimated Total</span>
+      <div class="booking-total">
+        <span>Estimated Total</span>
         <strong id="booking-total-display">₹0</strong>
-        <input type="hidden" name="total_amount" id="booking-total" value="0">
+        <input type="hidden" name="total_amount" id="booking-total" value="0" />
       </div>
-      <button type="submit" class="btn btn--primary btn--full-width">Confirm Booking</button>
+      <button type="submit" class="btn btn--full">Confirm Booking</button>
       <p id="form-status" class="form-status" aria-live="polite"></p>
     </form>
   </div>
@@ -480,33 +433,33 @@
 <!-- My Bookings Modal -->
 <div id="my-bookings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="my-bookings-title">
   <div class="modal__overlay"></div>
-  <div class="modal__content glass-modal my-bookings-dialog">
+  <div class="modal__content my-bookings-dialog">
     <div class="modal__header">
       <div>
         <h2 id="my-bookings-title">My Bookings</h2>
-        <p class="my-bookings-subtitle">Your recent DriveNova reservations.</p>
+        <p class="modal-subtitle">Your recent DriveNova reservations.</p>
       </div>
       <button id="my-bookings-close" class="modal__close" type="button" aria-label="Close my bookings">&times;</button>
     </div>
     <div id="email-verification-reminder" class="verification-reminder" hidden>
       <p>Your email address is not verified yet. You can still book cars, or resend the link below.</p>
-      <button type="button" class="btn btn--secondary btn--sm" id="resend-email-verification">Resend verification email</button>
+      <button type="button" class="btn btn-ghost btn-small" id="resend-email-verification">Resend verification email</button>
     </div>
     <div id="my-bookings-content" class="my-bookings-content" aria-live="polite">Loading your bookings...</div>
   </div>
 </div>
 
-<!-- Integrated Admin Panel Modal (shown only to admin accounts) -->
+<!-- Integrated Admin Modal (shown only to admin accounts) -->
 <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
   <div class="modal__overlay" id="admin-modal-overlay"></div>
-  <div class="modal__content glass-modal admin-dialog">
-    <div class="modal__header admin-dialog__header">
+  <div class="modal__content admin-dialog">
+    <div class="modal__header">
       <div>
         <h2 id="admin-modal-title">Admin Control Center</h2>
-        <p class="my-bookings-subtitle" id="admin-modal-user">Manage bookings, fleet and messages</p>
+        <p class="modal-subtitle" id="admin-modal-user">Manage bookings, fleet and messages</p>
       </div>
       <div class="admin-header-actions">
-        <button id="admin-refresh-btn" class="btn btn--outline btn--sm" type="button">Refresh</button>
+        <button id="admin-refresh-btn" class="btn btn-ghost btn-small" type="button">Refresh</button>
         <button id="admin-modal-close" class="modal__close" type="button" aria-label="Close admin panel">&times;</button>
       </div>
     </div>
@@ -518,7 +471,7 @@
       <button type="button" class="admin-tab" data-admin-tab="messages">Messages</button>
     </div>
 
-    <div class="admin-body">
+    <div class="modal__body">
       <section class="admin-view" id="admin-view-overview">
         <div class="admin-stats-grid">
           <div class="admin-stat"><span>Total</span><strong id="admin-stat-total">—</strong></div>
@@ -532,7 +485,7 @@
 
       <section class="admin-view" id="admin-view-bookings" hidden>
         <div class="admin-toolbar">
-          <input id="admin-booking-search" type="search" class="form-control" placeholder="Search customer, email, phone or car...">
+          <input id="admin-booking-search" type="search" class="form-control" placeholder="Search customer, email, phone or car..." />
           <select id="admin-booking-filter" class="form-control" aria-label="Filter bookings by status">
             <option value="all">All statuses</option>
             <option value="confirmed">Confirmed</option>
@@ -547,35 +500,35 @@
         <form id="admin-car-form" class="admin-car-form">
           <div class="admin-form-head">
             <h3 id="admin-car-form-title" class="admin-subhead">Add a car</h3>
-            <button type="button" id="admin-car-cancel" class="btn btn--outline btn--sm" hidden>Cancel edit</button>
+            <button type="button" id="admin-car-cancel" class="btn btn-ghost btn-small" hidden>Cancel edit</button>
           </div>
-          <input type="hidden" id="admin-car-id">
+          <input type="hidden" id="admin-car-id" />
           <div class="admin-form-grid">
-            <div><label class="form-label" for="admin-car-name">Car name *</label><input id="admin-car-name" class="form-control" required maxlength="80" placeholder="e.g. BMW 5 Series"></div>
-            <div><label class="form-label" for="admin-car-brand">Brand *</label><input id="admin-car-brand" class="form-control" required maxlength="50" placeholder="BMW"></div>
-            <div><label class="form-label" for="admin-car-plate">License plate *</label><input id="admin-car-plate" class="form-control" required maxlength="20" placeholder="DL 01 AB 1234"></div>
-            <div><label class="form-label" for="admin-car-price">Price / day (₹) *</label><input id="admin-car-price" class="form-control" type="number" min="1" step="1" required placeholder="5000"></div>
+            <div><label class="form-label" for="admin-car-name">Car name *</label><input id="admin-car-name" class="form-control" required maxlength="80" placeholder="e.g. BMW 5 Series" /></div>
+            <div><label class="form-label" for="admin-car-brand">Brand *</label><input id="admin-car-brand" class="form-control" required maxlength="50" placeholder="BMW" /></div>
+            <div><label class="form-label" for="admin-car-plate">License plate *</label><input id="admin-car-plate" class="form-control" required maxlength="20" placeholder="DL 01 AB 1234" /></div>
+            <div><label class="form-label" for="admin-car-price">Price / day (₹) *</label><input id="admin-car-price" class="form-control" type="number" min="1" step="1" required placeholder="5000" /></div>
             <div><label class="form-label" for="admin-car-category">Category *</label><select id="admin-car-category" class="form-control" required><option value="">Select</option><option value="sedan">Sedan</option><option value="suv">SUV</option><option value="luxury">Luxury</option><option value="electric">Electric</option><option value="truck">Truck</option><option value="other">Other</option></select></div>
-            <div><label class="form-label" for="admin-car-features">Features</label><input id="admin-car-features" class="form-control" placeholder="Sunroof, Leather, GPS"></div>
+            <div><label class="form-label" for="admin-car-features">Features</label><input id="admin-car-features" class="form-control" placeholder="Sunroof, Leather, GPS" /></div>
             <div><label class="form-label" for="admin-car-fuel">Fuel *</label><select id="admin-car-fuel" class="form-control" required><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="electric">Electric</option><option value="hybrid">Hybrid</option></select></div>
             <div><label class="form-label" for="admin-car-transmission">Transmission *</label><select id="admin-car-transmission" class="form-control" required><option value="Manual">Manual</option><option value="Automatic">Automatic</option></select></div>
-            <div><label class="form-label" for="admin-car-seats">Seats *</label><input id="admin-car-seats" class="form-control" type="number" min="2" max="9" value="5" required></div>
+            <div><label class="form-label" for="admin-car-seats">Seats *</label><input id="admin-car-seats" class="form-control" type="number" min="2" max="9" value="5" required /></div>
           </div>
           <div class="admin-upload-box">
             <div class="admin-upload-row">
               <div>
                 <label class="form-label" for="admin-car-file">Upload image</label>
-                <input id="admin-car-file" class="form-control" type="file" accept="image/png,image/jpeg,image/webp,image/avif">
+                <input id="admin-car-file" class="form-control" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
               </div>
               <div>
                 <label class="form-label" for="admin-car-url">Or image URL</label>
-                <input id="admin-car-url" class="form-control" type="url" placeholder="https://...">
+                <input id="admin-car-url" class="form-control" type="url" placeholder="https://..." />
               </div>
-              <img id="admin-car-preview" class="admin-car-preview" alt="Preview" hidden>
+              <img id="admin-car-preview" class="admin-car-preview" alt="Preview" hidden />
             </div>
           </div>
           <div class="admin-form-actions">
-            <button type="submit" id="admin-car-save" class="btn btn--primary btn--sm">Save car</button>
+            <button type="submit" id="admin-car-save" class="btn btn-small">Save car</button>
             <span id="admin-car-status" class="form-status"></span>
           </div>
         </form>
@@ -586,7 +539,7 @@
       <section class="admin-view" id="admin-view-messages" hidden>
         <div class="admin-messages-head">
           <h3 class="admin-subhead">Contact messages</h3>
-          <button type="button" id="admin-test-email-btn" class="btn btn--outline btn--sm">Send test email</button>
+          <button type="button" id="admin-test-email-btn" class="btn btn-ghost btn-small">Send test email</button>
         </div>
         <div id="admin-messages-list" class="admin-card-list">Loading...</div>
       </section>
@@ -594,44 +547,17 @@
   </div>
 </div>
 
-<footer class="footer">
-  <div class="container">
-    <div class="footer__content">
-      <div class="footer__section">
-        <h3>DriveNova</h3>
-        <p>Premium car rental services across India. Experience luxury, comfort, and reliability with every ride.</p>
-      </div>
-      <div class="footer__section">
-        <h4>Quick Links</h4>
-        <ul>
-          <li><a href="#home">Home</a></li>
-          <li><a href="#fleet">Fleet</a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </div>
-      <div class="footer__section">
-        <h4>Services</h4>
-        <ul>
-          <li><a href="#fleet">Luxury Cars</a></li>
-          <li><a href="#fleet">Electric Cars</a></li>
-          <li><a href="#fleet">SUVs</a></li>
-          <li><a href="#fleet">Sedans</a></li>
-        </ul>
-      </div>
-      <div class="footer__section">
-        <h4>Contact Info</h4>
-        <ul>
-          <li>176 Model Town, New Delhi - 110001</li>
-          <li>+91 97xxxxxxxx</li>
-          <li>info@drivenova.com</li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer__bottom">
-      <p>&copy; 2026 DriveNova. All rights reserved. Priyanshu Singh.</p>
-    </div>
+<footer>
+  <div class="footer-content">
+    <nav class="footer-links" aria-label="Footer">
+      <a href="#home">Home</a>
+      <a href="#fleet">Fleet</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <p class="footer-meta">176 Model Town, New Delhi - 110001 · info@drivenova.com</p>
   </div>
+  <p class="copyright">&copy; 2026 DriveNova. All rights reserved. Priyanshu Singh.</p>
 </footer>
 
 <script src="config.js"></script>

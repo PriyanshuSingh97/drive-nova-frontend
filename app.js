@@ -40,7 +40,6 @@ let adminActiveTab = 'overview';
     localStorage.setItem('jwt_token', data.token);
     await loadCurrentUser();
     renderAuthButtons();
-    renderMobileAuthButton();
     if (document.readyState !== 'loading') resumePendingBooking();
     showPopupMessage('Signed in successfully.', 'success');
   } catch (error) {
@@ -50,7 +49,7 @@ let adminActiveTab = 'overview';
   }
 })();
 
-// Handle one-time email verification and password reset links.
+// Handle email verification and password reset links.
 (function handleAccountLinks() {
   const params = new URLSearchParams(window.location.search);
   const verificationToken = params.get('verify_email');
@@ -88,16 +87,6 @@ function escapeHTML(value) {
   })[ch]);
 }
 
-function lockPageScroll(lock) {
-  document.body.classList.toggle('scroll-locked', Boolean(lock));
-}
-
-function syncScrollLock() {
-  const hasOpenModal = document.querySelectorAll('.modal.visible').length > 0;
-  const menuOpen = document.getElementById('nav-menu-mobile')?.classList.contains('active');
-  lockPageScroll(hasOpenModal || menuOpen);
-}
-
 function focusModal(modal, preferredSelector) {
   if (!modal) return;
   lastModalFocus = document.activeElement;
@@ -113,7 +102,7 @@ function restoreModalFocus() {
   lastModalFocus = null;
 }
 
-// Keyboard accessibility for modals
+// Escape & focus trap for modals
 document.addEventListener('keydown', (event) => {
   const openModals = [...document.querySelectorAll('.modal.visible')];
   const modal = openModals[openModals.length - 1];
@@ -195,7 +184,6 @@ function logout() {
   currentUser = null;
   closeAdminModal();
   renderAuthButtons();
-  renderMobileAuthButton();
   showPopupMessage('Logged out.', 'success');
 }
 
@@ -222,13 +210,24 @@ function createButtonSpinner() {
   return '<span class="spinner" aria-hidden="true"></span>';
 }
 
+// Navigation menu helper (mirrors portfolio)
+const mobileNavQuery = window.matchMedia('(max-width: 960px)');
+function setMenuOpen(open) {
+  const navList = document.getElementById('nav-ul');
+  const hamburger = document.getElementById('hamburger');
+  if (!navList || !hamburger) return;
+  navList.classList.toggle('open', open);
+  hamburger.setAttribute('aria-expanded', String(open));
+  hamburger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+}
+
 function buildAuthButtons(onAction) {
   const frag = document.createDocumentFragment();
   if (isUserLoggedIn()) {
     if (isAdminUser()) {
       const adminBtn = document.createElement('button');
       adminBtn.textContent = 'Admin';
-      adminBtn.className = 'btn btn--secondary btn-nav-login';
+      adminBtn.className = 'nav-auth-btn';
       adminBtn.type = 'button';
       adminBtn.addEventListener('click', () => {
         onAction?.();
@@ -238,8 +237,8 @@ function buildAuthButtons(onAction) {
     }
 
     const bookingsBtn = document.createElement('button');
-    bookingsBtn.textContent = 'My Bookings';
-    bookingsBtn.className = 'btn btn--outline btn-nav-login';
+    bookingsBtn.textContent = 'Bookings';
+    bookingsBtn.className = 'nav-auth-btn';
     bookingsBtn.type = 'button';
     bookingsBtn.addEventListener('click', () => {
       onAction?.();
@@ -248,7 +247,7 @@ function buildAuthButtons(onAction) {
 
     const logoutBtn = document.createElement('button');
     logoutBtn.textContent = 'Logout';
-    logoutBtn.className = 'btn btn--primary btn-nav-login';
+    logoutBtn.className = 'nav-auth-btn is-primary';
     logoutBtn.type = 'button';
     logoutBtn.addEventListener('click', () => {
       onAction?.();
@@ -258,8 +257,8 @@ function buildAuthButtons(onAction) {
     frag.append(bookingsBtn, logoutBtn);
   } else {
     const loginBtn = document.createElement('button');
-    loginBtn.textContent = 'Login / Signup';
-    loginBtn.className = 'btn btn--primary btn-nav-login';
+    loginBtn.textContent = 'Login';
+    loginBtn.className = 'nav-auth-btn is-primary';
     loginBtn.type = 'button';
     loginBtn.addEventListener('click', () => {
       onAction?.();
@@ -271,28 +270,16 @@ function buildAuthButtons(onAction) {
 }
 
 function renderAuthButtons() {
-  const desktopLogin = document.getElementById('nav-menu-desktop-login');
-  if (!desktopLogin) return;
-  desktopLogin.innerHTML = '';
-  desktopLogin.appendChild(buildAuthButtons());
-}
-
-function closeMobileMenu() {
-  const mobileMenu = document.getElementById('nav-menu-mobile');
-  const hamburger = document.getElementById('nav-hamburger');
-  const backdrop = document.getElementById('mobile-drawer-backdrop');
-  mobileMenu?.classList.remove('active');
-  hamburger?.classList.remove('active');
-  hamburger?.setAttribute('aria-expanded', 'false');
-  if (backdrop) backdrop.hidden = true;
-  syncScrollLock();
-}
-
-function renderMobileAuthButton() {
-  const mobileLoginLi = document.getElementById('nav-menu-mobile-login');
-  if (!mobileLoginLi) return;
-  mobileLoginLi.innerHTML = '';
-  mobileLoginLi.appendChild(buildAuthButtons(closeMobileMenu));
+  const desktop = document.getElementById('nav-menu-desktop-login');
+  const mobile = document.getElementById('nav-menu-mobile-login');
+  if (desktop) {
+    desktop.innerHTML = '';
+    desktop.appendChild(buildAuthButtons());
+  }
+  if (mobile) {
+    mobile.innerHTML = '';
+    mobile.appendChild(buildAuthButtons(() => setMenuOpen(false)));
+  }
 }
 
 function showAuthTab(tab) {
@@ -327,7 +314,6 @@ async function handleEmailLogin(event) {
     currentUser = data.user || null;
     closeLoginModal();
     renderAuthButtons();
-    renderMobileAuthButton();
     showPopupMessage(
       currentUser?.role === 'admin' ? 'Welcome back, Admin.' : 'Signed in successfully.',
       'success'
@@ -373,7 +359,6 @@ async function handleEmailRegister(event) {
     currentUser = data.user || null;
     closeLoginModal();
     renderAuthButtons();
-    renderMobileAuthButton();
     showPopupMessage(data.message || 'Account created.', data.verificationEmailSent ? 'success' : 'warning');
     if (currentSelectedCar) {
       openBookingModal(currentSelectedCar.name, currentSelectedCar.pricePerDay || currentSelectedCar.price);
@@ -399,7 +384,6 @@ function openAccountLinkModal(mode = 'forgot') {
   title.textContent = isReset ? 'Choose a new password' : 'Reset your password';
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  syncScrollLock();
   focusModal(modal, isReset ? '#reset-password-value' : '#forgot-password-email');
 }
 
@@ -408,7 +392,6 @@ function closeAccountLinkModal() {
   if (!modal) return;
   modal.classList.remove('visible');
   modal.classList.add('hidden');
-  syncScrollLock();
   restoreModalFocus();
 }
 
@@ -468,7 +451,6 @@ async function handleResetPassword(event) {
     closeAccountLinkModal();
     closeLoginModal();
     renderAuthButtons();
-    renderMobileAuthButton();
     event.target.reset();
     showPopupMessage(data.message || 'Password updated. Please sign in again.', 'success');
     openLoginModal();
@@ -504,7 +486,6 @@ async function openMyBookings() {
 
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  syncScrollLock();
   focusModal(modal, '#my-bookings-close');
   content.textContent = 'Loading your bookings...';
 
@@ -556,12 +537,11 @@ function closeMyBookings() {
   if (!modal) return;
   modal.classList.remove('visible');
   modal.classList.add('hidden');
-  syncScrollLock();
   restoreModalFocus();
 }
 
 // ============================================================
-// Integrated Admin Panel (runs inside the main DriveNova site)
+// Integrated Admin Panel
 // ============================================================
 async function adminApi(path, options = {}) {
   const headers = { ...authHeaders(), ...(options.headers || {}) };
@@ -590,7 +570,6 @@ function openAdminModal() {
   if (userLabel) userLabel.textContent = `${currentUser.username || 'Admin'} · ${currentUser.email || ''}`;
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  syncScrollLock();
   focusModal(modal, '#admin-modal-close');
   switchAdminTab(adminActiveTab);
 }
@@ -600,7 +579,6 @@ function closeAdminModal() {
   if (!modal) return;
   modal.classList.remove('visible');
   modal.classList.add('hidden');
-  syncScrollLock();
   restoreModalFocus();
 }
 
@@ -685,9 +663,9 @@ function renderAdminBookings() {
     const custMail = b.emailNotifications?.customer || {};
     const statusMail = b.statusNotification || {};
     const retries = [
-      ownerMail.status === 'failed' ? `<button type="button" class="btn btn--outline btn--sm" data-admin-retry-mail="${escapeHTML(b._id)}" data-recipient="owner">Retry owner</button>` : '',
-      custMail.status === 'failed' ? `<button type="button" class="btn btn--outline btn--sm" data-admin-retry-mail="${escapeHTML(b._id)}" data-recipient="customer">Retry customer</button>` : '',
-      statusMail.status === 'failed' ? `<button type="button" class="btn btn--outline btn--sm" data-admin-retry-status-mail="${escapeHTML(b._id)}">Retry status email</button>` : '',
+      ownerMail.status === 'failed' ? `<button type="button" class="btn btn-ghost btn-small" data-admin-retry-mail="${escapeHTML(b._id)}" data-recipient="owner">Retry owner</button>` : '',
+      custMail.status === 'failed' ? `<button type="button" class="btn btn-ghost btn-small" data-admin-retry-mail="${escapeHTML(b._id)}" data-recipient="customer">Retry customer</button>` : '',
+      statusMail.status === 'failed' ? `<button type="button" class="btn btn-ghost btn-small" data-admin-retry-status-mail="${escapeHTML(b._id)}">Retry status email</button>` : '',
     ].filter(Boolean).join('');
 
     return `<article class="admin-row-card">
@@ -709,7 +687,7 @@ function renderAdminBookings() {
           <option value="cancelled" ${st === 'cancelled' ? 'selected' : ''}>Cancelled</option>
           <option value="completed" ${st === 'completed' ? 'selected' : ''}>Completed</option>
         </select>
-        <button type="button" class="btn btn--primary btn--sm" data-admin-save-status="${escapeHTML(b._id)}">Save</button>
+        <button type="button" class="btn btn-small" data-admin-save-status="${escapeHTML(b._id)}">Save</button>
         ${retries}
       </div>
     </article>`;
@@ -732,15 +710,15 @@ function renderAdminCars() {
   }
   listEl.innerHTML = adminCarsCache.map((car) => `
     <article class="admin-car-item">
-      <img src="${escapeHTML(car.imageUrl || FALLBACK_CAR_IMG)}" alt="${escapeHTML(car.name)}" loading="lazy">
+      <img src="${escapeHTML(car.imageUrl || FALLBACK_CAR_IMG)}" alt="${escapeHTML(car.name)}" loading="lazy" />
       <div>
         <h4>${escapeHTML(car.name)}</h4>
         <p>${escapeHTML(car.brand)} · ${formatMoney(car.pricePerDay)}/day · ${escapeHTML(car.category)}</p>
         <p>${escapeHTML(car.specs?.fuel || 'petrol')} · ${escapeHTML(car.specs?.transmission || 'Manual')} · ${escapeHTML(car.specs?.seats || 5)} seats</p>
       </div>
       <div class="admin-car-item__actions">
-        <button type="button" class="btn btn--outline btn--sm" data-admin-edit-car="${escapeHTML(car._id)}">Edit</button>
-        <button type="button" class="btn btn--danger btn--sm" data-admin-delete-car="${escapeHTML(car._id)}">Delete</button>
+        <button type="button" class="btn btn-ghost btn-small" data-admin-edit-car="${escapeHTML(car._id)}">Edit</button>
+        <button type="button" class="btn btn-danger btn-small" data-admin-delete-car="${escapeHTML(car._id)}">Delete</button>
       </div>
     </article>`).join('');
 }
@@ -895,7 +873,7 @@ async function loadAdminMessages() {
       </div>
       <div class="admin-row-card__meta">${escapeHTML(m.email)} · ${escapeHTML(m.phone)} · ${escapeHTML(formatBookingDate(m.createdAt))}</div>
       <div style="white-space:pre-wrap;font-size:0.9rem;">${escapeHTML(m.message)}</div>
-      ${m.emailNotification?.status === 'failed' ? `<div><button type="button" class="btn btn--outline btn--sm" data-admin-retry-contact="${escapeHTML(m._id)}">Retry owner email</button></div>` : ''}
+      ${m.emailNotification?.status === 'failed' ? `<div><button type="button" class="btn btn-ghost btn-small" data-admin-retry-contact="${escapeHTML(m._id)}">Retry owner email</button></div>` : ''}
     </article>`).join('');
 }
 
@@ -1023,18 +1001,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeTheme();
   fetchAndRenderCars();
   setupEventListeners();
-  setupScrollEffects();
-  setupScrollSpy();
+  setupNavbarScrollAndSpy();
   setDefaultDates();
   setupSearch('hero-search-input', 'hero-search-results', 'hero-search-button');
   renderAuthButtons();
-  renderMobileAuthButton();
   setupLoginModalEvents();
   setupAdminEvents();
-  setupSmoothScroll();
   loadCurrentUser().then(() => {
     renderAuthButtons();
-    renderMobileAuthButton();
     resumePendingBooking();
   });
   if (window.DRIVENOVA_AUTH_ERROR) {
@@ -1062,7 +1036,7 @@ async function getFleetCars() {
   return fleetCarsRequest;
 }
 
-const FALLBACK_CAR_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='400' viewBox='0 0 640 400'%3E%3Crect width='640' height='400' fill='%23111114'/%3E%3Ctext x='50%25' y='50%25' fill='%2371717a' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3EDriveNova%3C/text%3E%3C/svg%3E";
+const FALLBACK_CAR_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='400' viewBox='0 0 640 400'%3E%3Crect width='640' height='400' fill='%231d1d1d'/%3E%3Ctext x='50%25' y='50%25' fill='%23a3a3a3' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3EDriveNova%3C/text%3E%3C/svg%3E";
 
 async function fetchAndRenderCars(filter = 'all') {
   const carsContainer = document.getElementById('cars-container');
@@ -1088,10 +1062,14 @@ async function fetchAndRenderCars(filter = 'all') {
       if (filter !== 'all') {
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.className = 'btn btn--outline btn--sm';
+        resetBtn.className = 'btn btn-ghost btn-small';
         resetBtn.textContent = 'Show all cars';
         resetBtn.addEventListener('click', () => {
-          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            const active = b.dataset.filter === 'all';
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
           currentFilter = 'all';
           fetchAndRenderCars('all');
         });
@@ -1119,7 +1097,7 @@ async function fetchAndRenderCars(filter = 'all') {
 
 function createCarCard(car) {
   const card = document.createElement('article');
-  card.className = 'car-card glass-surface';
+  card.className = 'car-card card';
   card.dataset.carName = car.name || '';
 
   const imageWrap = document.createElement('div');
@@ -1163,7 +1141,6 @@ function createCarCard(car) {
   content.append(header, price, specsRow);
   if (Array.isArray(car.features) && car.features.length) {
     const featureSection = document.createElement('div');
-    featureSection.className = 'car-card__features-section';
     const label = document.createElement('h4');
     label.className = 'car-card__features-label';
     label.textContent = 'Features';
@@ -1181,7 +1158,7 @@ function createCarCard(car) {
 
   const bookButton = document.createElement('button');
   bookButton.type = 'button';
-  bookButton.className = 'btn btn--primary car-card__book';
+  bookButton.className = 'btn car-card__book';
   bookButton.textContent = 'Book Now';
   bookButton.addEventListener('click', () => handleBookNowClick(car));
   content.appendChild(bookButton);
@@ -1192,8 +1169,12 @@ function createCarCard(car) {
 function setupEventListeners() {
   document.querySelectorAll('.filter-btn').forEach((btn) => {
     btn.addEventListener('click', function () {
-      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.filter-btn').forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       this.classList.add('active');
+      this.setAttribute('aria-pressed', 'true');
       currentFilter = this.dataset.filter || 'all';
       fetchAndRenderCars(currentFilter);
     });
@@ -1245,24 +1226,111 @@ function setupEventListeners() {
     }
   });
 
-  document.getElementById('theme-switch')?.addEventListener('change', toggleTheme);
-  document.getElementById('mobile-theme-switch')?.addEventListener('change', toggleTheme);
+  document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
 
-  const hamburger = document.getElementById('nav-hamburger');
-  const navMenuMobile = document.getElementById('nav-menu-mobile');
-  const backdrop = document.getElementById('mobile-drawer-backdrop');
-  if (hamburger && navMenuMobile) {
-    hamburger.addEventListener('click', () => {
-      const isOpen = navMenuMobile.classList.toggle('active');
-      hamburger.classList.toggle('active', isOpen);
-      hamburger.setAttribute('aria-expanded', String(isOpen));
-      if (backdrop) backdrop.hidden = !isOpen;
-      if (isOpen) renderMobileAuthButton();
-      syncScrollLock();
+  const hamburger = document.getElementById('hamburger');
+  const navList = document.getElementById('nav-ul');
+  hamburger?.addEventListener('click', () => {
+    setMenuOpen(!navList?.classList.contains('open'));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!navList?.classList.contains('open')) return;
+    if (e.target.closest('#nav-ul') || e.target.closest('#hamburger')) return;
+    setMenuOpen(false);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navList?.classList.contains('open')) {
+      setMenuOpen(false);
+      hamburger?.focus();
+    }
+  });
+
+  mobileNavQuery.addEventListener?.('change', (e) => {
+    if (!e.matches) setMenuOpen(false);
+  });
+
+  // Close mobile menu when clicking an anchor link; let native CSS smooth scroll handle the rest
+  document.querySelectorAll('#nav-ul a').forEach((link) => {
+    link.addEventListener('click', () => setMenuOpen(false));
+  });
+}
+
+function setupNavbarScrollAndSpy() {
+  const navbar = document.querySelector('.navbar');
+  const progress = document.querySelector('.scroll-progress');
+  const navAnchors = [...document.querySelectorAll('#nav-ul a')];
+  const indicator = document.querySelector('.nav-indicator');
+  const spySections = navAnchors
+    .map((a) => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+
+  const moveIndicator = (link) => {
+    if (!indicator) return;
+    if (!link || mobileNavQuery.matches) {
+      indicator.style.opacity = '0';
+      return;
+    }
+    indicator.style.width = `${link.offsetWidth}px`;
+    indicator.style.transform = `translateX(${link.offsetLeft}px)`;
+    indicator.style.opacity = '1';
+  };
+
+  let activeId = null;
+  const setActive = (id) => {
+    if (id === activeId) return;
+    activeId = id;
+    let activeLink = null;
+    navAnchors.forEach((a) => {
+      const isActive = id !== null && a.getAttribute('href') === `#${id}`;
+      a.classList.toggle('active', isActive);
+      if (isActive) {
+        a.setAttribute('aria-current', 'true');
+        activeLink = a;
+      } else {
+        a.removeAttribute('aria-current');
+      }
     });
+    moveIndicator(activeLink);
+  };
 
-    backdrop?.addEventListener('click', closeMobileMenu);
-  }
+  const update = () => {
+    const y = window.scrollY;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    navbar?.classList.toggle('scrolled', y > 20);
+    if (progress) progress.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
+
+    const readingLine = window.innerHeight * 0.4;
+    let current = spySections[0] || null;
+    spySections.forEach((section) => {
+      if (section.getBoundingClientRect().top <= readingLine) current = section;
+    });
+    const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+    if (atBottom && spySections.length) current = spySections[spySections.length - 1];
+    setActive(current ? current.id : null);
+  };
+
+  let ticking = false;
+  const requestUpdate = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      update();
+      ticking = false;
+    });
+  };
+
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', () => {
+    activeId = undefined;
+    requestUpdate();
+  });
+  document.fonts?.ready.then(() => {
+    activeId = undefined;
+    requestUpdate();
+  });
+  update();
 }
 
 function setupLoginModalEvents() {
@@ -1320,7 +1388,6 @@ function openLoginModal() {
   if (!loginModal) return;
   loginModal.classList.remove('hidden');
   loginModal.classList.add('visible');
-  syncScrollLock();
   focusModal(loginModal, '#login-email');
 }
 
@@ -1329,7 +1396,6 @@ function closeLoginModal() {
   if (!loginModal) return;
   loginModal.classList.remove('visible');
   loginModal.classList.add('hidden');
-  syncScrollLock();
   restoreModalFocus();
 }
 
@@ -1364,7 +1430,7 @@ async function handleBookingSubmit(event) {
   submitButton.innerHTML = `Confirming ${createButtonSpinner()}`;
   if (formStatus) {
     formStatus.textContent = 'Saving your booking...';
-    formStatus.style.color = 'var(--text-muted)';
+    formStatus.style.color = 'var(--muted)';
   }
 
   try {
@@ -1491,7 +1557,6 @@ function openBookingModal(name, price) {
 
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  syncScrollLock();
   focusModal(modal, '#book-name');
 }
 
@@ -1506,7 +1571,6 @@ function closeBookingModal() {
     formStatus.textContent = '';
     formStatus.style.color = '';
   }
-  syncScrollLock();
   currentSelectedCar = null;
   restoreModalFocus();
 }
@@ -1546,11 +1610,17 @@ function showPopupMessage(message, type = 'info') {
   popup.className = `popup-message popup-${type}`;
   popup.setAttribute('role', 'status');
   popup.setAttribute('aria-live', 'polite');
-  popup.textContent = message;
+
+  const icon = document.createElement('i');
+  icon.className = `fas ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-info'}`;
+  icon.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.textContent = message;
+  popup.append(icon, text);
 
   const dismiss = () => {
     popup.classList.remove('visible');
-    setTimeout(() => popup.remove(), 240);
+    setTimeout(() => popup.remove(), 350);
   };
   popup.addEventListener('click', dismiss);
 
@@ -1563,61 +1633,20 @@ function initializeTheme() {
   const savedTheme = localStorage.getItem('drivenova-theme');
   isDarkMode = savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   updateTheme();
-  syncThemeSwitches();
 }
 
 function toggleTheme() {
   isDarkMode = !isDarkMode;
   updateTheme();
   localStorage.setItem('drivenova-theme', isDarkMode ? 'dark' : 'light');
-  syncThemeSwitches();
-}
-
-function syncThemeSwitches() {
-  const desktop = document.getElementById('theme-switch');
-  const mobile = document.getElementById('mobile-theme-switch');
-  if (desktop) desktop.checked = isDarkMode;
-  if (mobile) mobile.checked = isDarkMode;
 }
 
 function updateTheme() {
-  document.documentElement.setAttribute('data-color-scheme', isDarkMode ? 'dark' : 'light');
+  const theme = isDarkMode ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-color-scheme', theme);
+  document.getElementById('theme-toggle')?.setAttribute('aria-pressed', String(isDarkMode));
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', isDarkMode ? '#000000' : '#f4f6fb');
-}
-
-function setupScrollEffects() {
-  const header = document.getElementById('header');
-  if (!header) return;
-  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 24);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-}
-
-function setupScrollSpy() {
-  const sections = ['home', 'fleet', 'about', 'contact']
-    .map((id) => document.getElementById(id))
-    .filter(Boolean);
-  if (!sections.length) return;
-
-  const setActive = (id) => {
-    document.querySelectorAll('.nav__menu .nav__link').forEach((link) => {
-      link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
-    });
-  };
-
-  const onScroll = () => {
-    const headerH = document.getElementById('header')?.offsetHeight || 64;
-    const scrollPos = window.scrollY + headerH + 120;
-    let current = sections[0].id;
-    for (const section of sections) {
-      if (section.offsetTop <= scrollPos) current = section.id;
-    }
-    setActive(current);
-  };
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  if (metaTheme) metaTheme.setAttribute('content', isDarkMode ? '#0a0a0a' : '#f5f6f8');
 }
 
 function setDefaultDates() {
@@ -1636,21 +1665,11 @@ function setDefaultDates() {
   }
 }
 
-function scrollToElement(el) {
-  if (!el) return;
-  const headerH = document.getElementById('header')?.offsetHeight || 64;
-  const top = el.getBoundingClientRect().top + window.scrollY - headerH - 12;
-  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-}
-
 function jumpToCarCard(carName) {
   const findAndScroll = () => {
     const card = Array.from(document.querySelectorAll('.car-card')).find((el) => el.dataset.carName === carName);
     if (!card) return false;
-    const headerH = document.getElementById('header')?.offsetHeight || 64;
-    const rect = card.getBoundingClientRect();
-    const targetTop = rect.top + window.scrollY - headerH - Math.max(20, (window.innerHeight - headerH - rect.height) / 2);
-    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     card.classList.add('highlight');
     setTimeout(() => card.classList.remove('highlight'), 2600);
     return true;
@@ -1658,7 +1677,11 @@ function jumpToCarCard(carName) {
 
   if (!findAndScroll() && currentFilter !== 'all') {
     currentFilter = 'all';
-    document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
+    document.querySelectorAll('.filter-btn').forEach((b) => {
+      const active = b.dataset.filter === 'all';
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
     fetchAndRenderCars('all').then(() => setTimeout(findAndScroll, 120));
   }
 }
@@ -1706,7 +1729,7 @@ function setupSearch(inputId, resultsId, buttonId) {
     if (!filteredCars.length) {
       const empty = document.createElement('div');
       empty.className = 'search-result-item';
-      empty.style.color = 'var(--text-subtle)';
+      empty.style.color = 'var(--muted)';
       empty.style.cursor = 'default';
       empty.textContent = `No cars found for "${query}"`;
       resultsContainer.appendChild(empty);
@@ -1749,7 +1772,7 @@ function setupSearch(inputId, resultsId, buttonId) {
   const runSearch = () => {
     const query = input.value.trim();
     if (!query) {
-      scrollToElement(document.getElementById('fleet'));
+      document.getElementById('fleet')?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
     const items = [...resultsContainer.querySelectorAll('.search-result-item[role="option"]')];
@@ -1797,25 +1820,4 @@ function setupSearch(inputId, resultsId, buttonId) {
       if (input.value.trim()) showSuggestions(input.value.trim());
     })
     .catch(() => {});
-}
-
-function setupSmoothScroll() {
-  document.querySelectorAll('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', function (event) {
-      const targetId = this.getAttribute('href');
-      if (!targetId || targetId === '#') return;
-      const targetElement = document.querySelector(targetId);
-      if (!targetElement) return;
-
-      event.preventDefault();
-      const wasMenuOpen = document.getElementById('nav-menu-mobile')?.classList.contains('active');
-      if (wasMenuOpen) {
-        closeMobileMenu();
-        // Wait a frame for scroll-lock removal so mobile browsers actually scroll.
-        requestAnimationFrame(() => scrollToElement(targetElement));
-      } else {
-        scrollToElement(targetElement);
-      }
-    });
-  });
 }
