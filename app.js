@@ -1702,12 +1702,31 @@ function setDefaultDates() {
 }
 
 function jumpToCarCard(carName) {
+  const scrollToCard = (card) => {
+    const navbar = document.querySelector('.navbar');
+    const navOffset = navbar ? navbar.getBoundingClientRect().bottom + 14 : 84;
+    const isMobile = window.innerWidth <= 960;
+    const rect = card.getBoundingClientRect();
+    let top = rect.top + window.scrollY - navOffset;
+
+    if (!isMobile) {
+      const available = window.innerHeight - navOffset;
+      if (rect.height < available) {
+        top -= (available - rect.height) / 2;
+      }
+    }
+
+    window.scrollTo({ top: Math.max(0, Math.round(top)), behavior: 'smooth' });
+    card.classList.add('highlight');
+    setTimeout(() => card.classList.remove('highlight'), 2600);
+  };
+
   const findAndScroll = () => {
     const card = Array.from(document.querySelectorAll('.car-card')).find((el) => el.dataset.carName === carName);
     if (!card) return false;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.add('highlight');
-    setTimeout(() => card.classList.remove('highlight'), 2600);
+    // Wait briefly so the mobile keyboard can finish closing before measuring.
+    const delay = window.innerWidth <= 960 ? 180 : 0;
+    setTimeout(() => scrollToCard(card), delay);
     return true;
   };
 
@@ -1718,7 +1737,7 @@ function jumpToCarCard(carName) {
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', String(active));
     });
-    fetchAndRenderCars('all').then(() => setTimeout(findAndScroll, 120));
+    fetchAndRenderCars('all').then(() => setTimeout(findAndScroll, 150));
   }
 }
 
@@ -1796,6 +1815,7 @@ function setupSearch(inputId, resultsId, buttonId) {
       item.addEventListener('click', () => {
         input.value = car.name;
         setOpen(false);
+        input.blur();
         jumpToCarCard(car.name);
       });
       resultsContainer.appendChild(item);
@@ -1823,11 +1843,13 @@ function setupSearch(inputId, resultsId, buttonId) {
       const name = items[activeIndex].dataset.carName;
       input.value = name;
       setOpen(false);
+      input.blur();
       jumpToCarCard(name);
       return;
     }
     const matches = getMatches(query);
     setOpen(false);
+    input.blur();
     if (matches.length) jumpToCarCard(matches[0].name);
     else showPopupMessage(`No cars matched "${query}".`, 'info');
   };

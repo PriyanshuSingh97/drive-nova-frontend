@@ -493,7 +493,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 0.96rem;
+  font-size: 16px;
   padding: 0.55rem 0.5rem 0.55rem 0;
   outline: none;
 }
@@ -649,6 +649,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   overflow: hidden;
   opacity: 0;
   transform: translateY(12px);
+  scroll-margin-top: calc(var(--nav-h) + var(--nav-top) + 1rem);
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), box-shadow 0.3s, border-color 0.25s;
 }
 
@@ -1465,7 +1466,7 @@ footer {
 
 @media (max-width: 600px) {
   .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .search-input { font-size: 0.9rem; }
+  .search-input, .form-control { font-size: 16px; }
   .modal__body { padding: 1rem 1.05rem 1.2rem; }
   .admin-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-toolbar { flex-direction: column; }
