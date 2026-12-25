@@ -577,9 +577,7 @@ function closeMyBookings() {
   restoreModalFocus();
 }
 
-// ============================================================
-// Integrated Admin Panel
-// ============================================================
+// Admin panel inside the main site
 async function adminApi(path, options = {}) {
   const headers = { ...authHeaders(), ...(options.headers || {}) };
   if (options.body && !(options.body instanceof FormData)) {
@@ -1031,9 +1029,7 @@ function setupAdminEvents() {
   });
 }
 
-// ============================================================
-// Initialization & Public Fleet
-// ============================================================
+// Init and public fleet
 document.addEventListener('DOMContentLoaded', () => {
   initializeTheme();
   fetchAndRenderCars();
@@ -1288,7 +1284,7 @@ function setupEventListeners() {
     if (!e.matches) setMenuOpen(false);
   });
 
-  // Close mobile menu when clicking an anchor link; let native CSS smooth scroll handle the rest
+  // close menu on link click, let CSS handle smooth scroll
   document.querySelectorAll('#nav-ul a').forEach((link) => {
     link.addEventListener('click', () => setMenuOpen(false));
   });

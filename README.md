@@ -1,35 +1,34 @@
-# DriveNova public website
+# DriveNova
 
-This is the public website for my DriveNova car-rental project. It is made with HTML, CSS and regular JavaScript, so there is no frontend build step.
+A full-stack car rental website I built with plain HTML, CSS, and JavaScript. No frontend build step is needed.
 
-## What is here
+- **Live site:** https://drivenova.onrender.com
+- **API:** https://drivenova-backend.onrender.com
+- **Backend repo:** https://github.com/PriyanshuSingh97/drivenova-backend
 
-- `index.html` holds the website sections and booking/contact forms.
-- `style.css` controls the layout, responsive design, animations and dark mode.
-- `app.js` handles the car list, search, login, booking and contact requests. It also handles My Bookings, email verification and password reset links.
-- `config.js` contains the backend API address used by the website.
-- `fonts/` contains the custom font used in the design.
+## What's inside
 
-## Run it locally
+- Browse and filter cars by category (Luxury, Electric, SUVs, Sedans) with live search.
+- Email/password sign-up and login, plus Google and GitHub OAuth.
+- Optional email verification and forgot-password reset flow.
+- Real-time booking modal with pickup/drop-off dates, 12 Indian cities, optional add-ons, and live price estimate (final price is always verified on the server).
+- **My Bookings** modal where logged-in users can check their reservations and status.
+- **Built-in Admin panel** — log in from the **Admin** tab inside the Login modal to view stats, update booking statuses, retry failed emails, manage the fleet with Cloudinary uploads, and read contact messages.
+- Dark and light themes with a floating glass navbar.
+
+## Files
+
+- `index.html` — page sections, modals, and forms
+- `style.css` — layout, light/dark themes, responsive styles, and modals
+- `app.js` — fleet loading, search, auth, booking, contact form, and admin panel
+- `config.js` — switches between `http://localhost:5000` locally and the Render API in production
+- `fonts/` — local font asset
+
+## Running locally
 
 1. Start the backend on `http://localhost:5000`.
-2. Open this folder in VS Code.
-3. Use the Live Server extension to open `index.html` on port `5500`.
+2. Open this folder in VS Code and launch `index.html` with Live Server on port `5500`.
 
-`config.js` automatically points to localhost when I run the website from localhost. On the live website it uses `https://drivenova-backend.onrender.com`.
+## Deployment
 
-## Booking changes
-
-A customer must sign in before booking. The site sends the selected car ID, customer details, rental dates and chosen services to the backend. The price shown on the page is only an estimate; the backend checks the actual car price and calculates the final amount again.
-
-Once the backend saves the booking, it marks it confirmed and sends the confirmation emails to the customer and owner right away. If the email provider is unavailable, the booking is still saved and the admin panel shows which email needs to be retried.
-
-## Sign-in
-
-Email/password, Google and GitHub sign-in still use the backend. Email/password users can verify their address and reset a forgotten password from the login window. Verification is optional and does not stop a customer from booking. Google and GitHub now return a one-time code to the site, and the site exchanges that code for its API token. The long-lived token is not placed in the address bar.
-
-## Deploy it
-
-The public website is in its own `drive-nova-frontend` GitHub repository and currently runs on Render. It is a static HTML/CSS/JS site, so it should use a Render Static Site with the repository root as the publish directory and no build command. Keep the existing service if it is already set up that way.
-
-If the backend address ever changes, update `config.js` and push the frontend repository.
+Hosted as a static site on Render from the `drive-nova-frontend` repo. Publish directory is `.` with no build command. If the API URL changes, update `config.js` and push.
