@@ -10,6 +10,11 @@ let fleetCarsRequest = null;
 let lastModalFocus = null;
 let popupTimer = null;
 
+// Admin state
+let adminBookingsCache = [];
+let adminCarsCache = [];
+let adminActiveTab = 'overview';
+
 // Finish OAuth sign-in by exchanging the short-lived code from the URL hash.
 (async function finishOAuthSignIn() {
   const queryParams = new URLSearchParams(window.location.search);
@@ -78,9 +83,19 @@ let popupTimer = null;
 })();
 
 function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character]);
+  })[ch]);
+}
+
+function lockPageScroll(lock) {
+  document.body.classList.toggle('scroll-locked', Boolean(lock));
+}
+
+function syncScrollLock() {
+  const hasOpenModal = document.querySelectorAll('.modal.visible').length > 0;
+  const menuOpen = document.getElementById('nav-menu-mobile')?.classList.contains('active');
+  lockPageScroll(hasOpenModal || menuOpen);
 }
 
 function focusModal(modal, preferredSelector) {
@@ -98,7 +113,7 @@ function restoreModalFocus() {
   lastModalFocus = null;
 }
 
-// Keep keyboard focus inside the active modal and close on Escape.
+// Keyboard accessibility for modals
 document.addEventListener('keydown', (event) => {
   const openModals = [...document.querySelectorAll('.modal.visible')];
   const modal = openModals[openModals.length - 1];
@@ -110,12 +125,13 @@ document.addEventListener('keydown', (event) => {
     else if (modal.id === 'booking-modal') closeBookingModal();
     else if (modal.id === 'account-link-modal') closeAccountLinkModal();
     else if (modal.id === 'my-bookings-modal') closeMyBookings();
+    else if (modal.id === 'admin-modal') closeAdminModal();
     return;
   }
 
   if (event.key !== 'Tab') return;
   const focusable = [...modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-    .filter((element) => element.getClientRects().length > 0);
+    .filter((el) => el.getClientRects().length > 0);
   if (!focusable.length) {
     event.preventDefault();
     return;
@@ -137,6 +153,10 @@ function formatBookingDate(value) {
   return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(value));
 }
 
+function formatMoney(value) {
+  return `₹${Number(value || 0).toLocaleString('en-IN')}`;
+}
+
 function formatLocalDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -148,6 +168,10 @@ function authHeaders() {
 
 function isUserLoggedIn() {
   return Boolean(localStorage.getItem('jwt_token'));
+}
+
+function isAdminUser() {
+  return isUserLoggedIn() && currentUser?.role === 'admin';
 }
 
 function resumePendingBooking() {
@@ -169,6 +193,7 @@ function resumePendingBooking() {
 function logout() {
   localStorage.removeItem('jwt_token');
   currentUser = null;
+  closeAdminModal();
   renderAuthButtons();
   renderMobileAuthButton();
   showPopupMessage('Logged out.', 'success');
@@ -197,55 +222,27 @@ function createButtonSpinner() {
   return '<span class="spinner" aria-hidden="true"></span>';
 }
 
-function renderAuthButtons() {
-  const desktopLogin = document.getElementById('nav-menu-desktop-login');
-  if (!desktopLogin) return;
-  desktopLogin.innerHTML = '';
-
+function buildAuthButtons(onAction) {
+  const frag = document.createDocumentFragment();
   if (isUserLoggedIn()) {
-    const bookingsBtn = document.createElement('button');
-    bookingsBtn.textContent = 'My Bookings';
-    bookingsBtn.className = 'btn btn--outline btn-nav-login';
-    bookingsBtn.type = 'button';
-    bookingsBtn.addEventListener('click', openMyBookings);
+    if (isAdminUser()) {
+      const adminBtn = document.createElement('button');
+      adminBtn.textContent = 'Admin';
+      adminBtn.className = 'btn btn--secondary btn-nav-login';
+      adminBtn.type = 'button';
+      adminBtn.addEventListener('click', () => {
+        onAction?.();
+        openAdminModal();
+      });
+      frag.appendChild(adminBtn);
+    }
 
-    const logoutBtn = document.createElement('button');
-    logoutBtn.textContent = 'Logout';
-    logoutBtn.className = 'btn btn--primary btn-nav-login';
-    logoutBtn.type = 'button';
-    logoutBtn.addEventListener('click', logout);
-
-    desktopLogin.append(bookingsBtn, logoutBtn);
-  } else {
-    const loginBtn = document.createElement('button');
-    loginBtn.textContent = 'Login / Signup';
-    loginBtn.className = 'btn btn--primary btn-nav-login';
-    loginBtn.type = 'button';
-    loginBtn.addEventListener('click', openLoginModal);
-    desktopLogin.appendChild(loginBtn);
-  }
-}
-
-function closeMobileMenu() {
-  const mobileMenu = document.getElementById('nav-menu-mobile');
-  const hamburger = document.getElementById('nav-hamburger');
-  mobileMenu?.classList.remove('active');
-  hamburger?.classList.remove('active');
-  hamburger?.setAttribute('aria-expanded', 'false');
-}
-
-function renderMobileAuthButton() {
-  const mobileLoginLi = document.getElementById('nav-menu-mobile-login');
-  if (!mobileLoginLi) return;
-  mobileLoginLi.innerHTML = '';
-
-  if (isUserLoggedIn()) {
     const bookingsBtn = document.createElement('button');
     bookingsBtn.textContent = 'My Bookings';
     bookingsBtn.className = 'btn btn--outline btn-nav-login';
     bookingsBtn.type = 'button';
     bookingsBtn.addEventListener('click', () => {
-      closeMobileMenu();
+      onAction?.();
       openMyBookings();
     });
 
@@ -254,22 +251,48 @@ function renderMobileAuthButton() {
     logoutBtn.className = 'btn btn--primary btn-nav-login';
     logoutBtn.type = 'button';
     logoutBtn.addEventListener('click', () => {
-      closeMobileMenu();
+      onAction?.();
       logout();
     });
 
-    mobileLoginLi.append(bookingsBtn, logoutBtn);
+    frag.append(bookingsBtn, logoutBtn);
   } else {
     const loginBtn = document.createElement('button');
     loginBtn.textContent = 'Login / Signup';
     loginBtn.className = 'btn btn--primary btn-nav-login';
     loginBtn.type = 'button';
     loginBtn.addEventListener('click', () => {
-      closeMobileMenu();
+      onAction?.();
       openLoginModal();
     });
-    mobileLoginLi.appendChild(loginBtn);
+    frag.appendChild(loginBtn);
   }
+  return frag;
+}
+
+function renderAuthButtons() {
+  const desktopLogin = document.getElementById('nav-menu-desktop-login');
+  if (!desktopLogin) return;
+  desktopLogin.innerHTML = '';
+  desktopLogin.appendChild(buildAuthButtons());
+}
+
+function closeMobileMenu() {
+  const mobileMenu = document.getElementById('nav-menu-mobile');
+  const hamburger = document.getElementById('nav-hamburger');
+  const backdrop = document.getElementById('mobile-drawer-backdrop');
+  mobileMenu?.classList.remove('active');
+  hamburger?.classList.remove('active');
+  hamburger?.setAttribute('aria-expanded', 'false');
+  if (backdrop) backdrop.hidden = true;
+  syncScrollLock();
+}
+
+function renderMobileAuthButton() {
+  const mobileLoginLi = document.getElementById('nav-menu-mobile-login');
+  if (!mobileLoginLi) return;
+  mobileLoginLi.innerHTML = '';
+  mobileLoginLi.appendChild(buildAuthButtons(closeMobileMenu));
 }
 
 function showAuthTab(tab) {
@@ -305,7 +328,10 @@ async function handleEmailLogin(event) {
     closeLoginModal();
     renderAuthButtons();
     renderMobileAuthButton();
-    showPopupMessage('Signed in successfully.', 'success');
+    showPopupMessage(
+      currentUser?.role === 'admin' ? 'Welcome back, Admin.' : 'Signed in successfully.',
+      'success'
+    );
     if (currentSelectedCar) {
       openBookingModal(currentSelectedCar.name, currentSelectedCar.pricePerDay || currentSelectedCar.price);
     }
@@ -373,7 +399,7 @@ function openAccountLinkModal(mode = 'forgot') {
   title.textContent = isReset ? 'Choose a new password' : 'Reset your password';
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  document.body.style.overflow = 'hidden';
+  syncScrollLock();
   focusModal(modal, isReset ? '#reset-password-value' : '#forgot-password-email');
 }
 
@@ -382,7 +408,7 @@ function closeAccountLinkModal() {
   if (!modal) return;
   modal.classList.remove('visible');
   modal.classList.add('hidden');
-  document.body.style.overflow = '';
+  syncScrollLock();
   restoreModalFocus();
 }
 
@@ -478,7 +504,7 @@ async function openMyBookings() {
 
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  document.body.style.overflow = 'hidden';
+  syncScrollLock();
   focusModal(modal, '#my-bookings-close');
   content.textContent = 'Loading your bookings...';
 
@@ -516,7 +542,7 @@ async function openMyBookings() {
         </div>
         <div class="my-booking-card__bottom">
           <span>${escapeHTML((booking.services || []).join(', ') || 'No additional services')}</span>
-          <strong>₹${Number(booking.total_amount || 0).toLocaleString('en-IN')}</strong>
+          <strong>${formatMoney(booking.total_amount)}</strong>
         </div>
       </article>`;
     }).join('');
@@ -530,20 +556,481 @@ function closeMyBookings() {
   if (!modal) return;
   modal.classList.remove('visible');
   modal.classList.add('hidden');
-  document.body.style.overflow = '';
+  syncScrollLock();
   restoreModalFocus();
 }
 
+// ============================================================
+// Integrated Admin Panel (runs inside the main DriveNova site)
+// ============================================================
+async function adminApi(path, options = {}) {
+  const headers = { ...authHeaders(), ...(options.headers || {}) };
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    logout();
+    openLoginModal();
+    throw new Error(data.error || 'Session expired. Please sign in again.');
+  }
+  if (!response.ok) throw new Error(data.error || data.message || 'Request failed.');
+  return data;
+}
+
+function openAdminModal() {
+  if (!isAdminUser()) {
+    showPopupMessage('Administrator access only.', 'error');
+    return;
+  }
+  const modal = document.getElementById('admin-modal');
+  if (!modal) return;
+  const userLabel = document.getElementById('admin-modal-user');
+  if (userLabel) userLabel.textContent = `${currentUser.username || 'Admin'} · ${currentUser.email || ''}`;
+  modal.classList.remove('hidden');
+  modal.classList.add('visible');
+  syncScrollLock();
+  focusModal(modal, '#admin-modal-close');
+  switchAdminTab(adminActiveTab);
+}
+
+function closeAdminModal() {
+  const modal = document.getElementById('admin-modal');
+  if (!modal) return;
+  modal.classList.remove('visible');
+  modal.classList.add('hidden');
+  syncScrollLock();
+  restoreModalFocus();
+}
+
+function switchAdminTab(tab) {
+  adminActiveTab = tab;
+  document.querySelectorAll('.admin-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.adminTab === tab);
+  });
+  document.querySelectorAll('.admin-view').forEach((panel) => {
+    panel.hidden = panel.id !== `admin-view-${tab}`;
+  });
+  loadAdminTab(tab).catch((err) => showPopupMessage(err.message, 'error'));
+}
+
+async function loadAdminTab(tab) {
+  if (tab === 'overview') return loadAdminOverview();
+  if (tab === 'bookings') return loadAdminBookings();
+  if (tab === 'cars') return loadAdminCars();
+  if (tab === 'messages') return loadAdminMessages();
+}
+
+function mailPillHtml(record) {
+  const s = ['sent', 'failed', 'pending'].includes(record?.status) ? record.status : 'pending';
+  return `<span class="admin-mail-pill admin-mail-pill--${s}">${s}</span>`;
+}
+
+async function loadAdminOverview() {
+  const recentEl = document.getElementById('admin-recent-bookings');
+  const stats = await adminApi('/api/bookings/stats');
+  document.getElementById('admin-stat-total').textContent = stats.total ?? 0;
+  document.getElementById('admin-stat-confirmed').textContent = stats.confirmed ?? 0;
+  document.getElementById('admin-stat-completed').textContent = stats.completed ?? 0;
+  document.getElementById('admin-stat-cancelled').textContent = stats.cancelled ?? 0;
+
+  const recent = stats.recent || [];
+  if (!recent.length) {
+    recentEl.innerHTML = '<p class="my-bookings-empty">No bookings yet.</p>';
+    return;
+  }
+  recentEl.innerHTML = recent.map((b) => {
+    const status = ['confirmed', 'cancelled', 'completed'].includes(b.status) ? b.status : 'confirmed';
+    return `<article class="admin-row-card">
+      <div class="admin-row-card__top">
+        <div>
+          <strong>#${escapeHTML(String(b._id).slice(-7).toUpperCase())} · ${escapeHTML(b.car_model)}</strong>
+          <div class="admin-row-card__meta">${escapeHTML(b.name)} · ${escapeHTML(b.email)}</div>
+        </div>
+        <span class="my-booking-status my-booking-status--${status}">${status}</span>
+      </div>
+      <div class="admin-row-card__meta">${escapeHTML(formatBookingDate(b.pickup_date))} → ${escapeHTML(formatBookingDate(b.dropoff_date))} · <strong>${formatMoney(b.total_amount)}</strong></div>
+    </article>`;
+  }).join('');
+}
+
+async function loadAdminBookings() {
+  const listEl = document.getElementById('admin-bookings-list');
+  listEl.innerHTML = '<p class="my-bookings-empty">Loading bookings...</p>';
+  adminBookingsCache = await adminApi('/api/bookings');
+  renderAdminBookings();
+}
+
+function renderAdminBookings() {
+  const listEl = document.getElementById('admin-bookings-list');
+  const query = (document.getElementById('admin-booking-search')?.value || '').trim().toLowerCase();
+  const filter = document.getElementById('admin-booking-filter')?.value || 'all';
+
+  const items = adminBookingsCache.filter((b) => {
+    const st = b.status || 'confirmed';
+    const matchesStatus = filter === 'all' || st === filter;
+    const text = [b.name, b.email, b.phone, b.car_model, b._id].join(' ').toLowerCase();
+    return matchesStatus && text.includes(query);
+  });
+
+  if (!items.length) {
+    listEl.innerHTML = '<p class="my-bookings-empty">No matching bookings.</p>';
+    return;
+  }
+
+  listEl.innerHTML = items.map((b) => {
+    const st = ['confirmed', 'cancelled', 'completed'].includes(b.status) ? b.status : 'confirmed';
+    const ownerMail = b.emailNotifications?.owner || {};
+    const custMail = b.emailNotifications?.customer || {};
+    const statusMail = b.statusNotification || {};
+    const retries = [
+      ownerMail.status === 'failed' ? `<button type="button" class="btn btn--outline btn--sm" data-admin-retry-mail="${escapeHTML(b._id)}" data-recipient="owner">Retry owner</button>` : '',
+      custMail.status === 'failed' ? `<button type="button" class="btn btn--outline btn--sm" data-admin-retry-mail="${escapeHTML(b._id)}" data-recipient="customer">Retry customer</button>` : '',
+      statusMail.status === 'failed' ? `<button type="button" class="btn btn--outline btn--sm" data-admin-retry-status-mail="${escapeHTML(b._id)}">Retry status email</button>` : '',
+    ].filter(Boolean).join('');
+
+    return `<article class="admin-row-card">
+      <div class="admin-row-card__top">
+        <div>
+          <strong>#${escapeHTML(String(b._id).slice(-7).toUpperCase())} · ${escapeHTML(b.car_model)}</strong>
+          <div class="admin-row-card__meta">${escapeHTML(b.name)} · ${escapeHTML(b.email)} · ${escapeHTML(b.phone)}</div>
+        </div>
+        <span class="my-booking-status my-booking-status--${st}">${st}</span>
+      </div>
+      <div class="admin-row-card__meta">
+        ${escapeHTML(formatBookingDate(b.pickup_date))} (${escapeHTML(b.pickup_location)}) → ${escapeHTML(formatBookingDate(b.dropoff_date))} (${escapeHTML(b.dropoff_location)}) · <strong>${formatMoney(b.total_amount)}</strong>
+        ${b.services?.length ? `<br>Add-ons: ${escapeHTML(b.services.join(', '))}` : ''}
+      </div>
+      <div class="admin-row-card__meta">Owner email ${mailPillHtml(ownerMail)} · Customer email ${mailPillHtml(custMail)}${statusMail.status && statusMail.status !== 'none' ? ` · Status ${mailPillHtml(statusMail)}` : ''}</div>
+      <div class="admin-row-card__actions">
+        <select class="form-control" data-admin-status-select="${escapeHTML(b._id)}" aria-label="Booking status">
+          <option value="confirmed" ${st === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+          <option value="cancelled" ${st === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+          <option value="completed" ${st === 'completed' ? 'selected' : ''}>Completed</option>
+        </select>
+        <button type="button" class="btn btn--primary btn--sm" data-admin-save-status="${escapeHTML(b._id)}">Save</button>
+        ${retries}
+      </div>
+    </article>`;
+  }).join('');
+}
+
+async function loadAdminCars() {
+  const listEl = document.getElementById('admin-cars-list');
+  listEl.innerHTML = '<p class="my-bookings-empty">Loading cars...</p>';
+  adminCarsCache = await adminApi('/api/cars');
+  fleetCarsCache = adminCarsCache;
+  renderAdminCars();
+}
+
+function renderAdminCars() {
+  const listEl = document.getElementById('admin-cars-list');
+  if (!adminCarsCache.length) {
+    listEl.innerHTML = '<p class="my-bookings-empty">No cars in fleet yet.</p>';
+    return;
+  }
+  listEl.innerHTML = adminCarsCache.map((car) => `
+    <article class="admin-car-item">
+      <img src="${escapeHTML(car.imageUrl || FALLBACK_CAR_IMG)}" alt="${escapeHTML(car.name)}" loading="lazy">
+      <div>
+        <h4>${escapeHTML(car.name)}</h4>
+        <p>${escapeHTML(car.brand)} · ${formatMoney(car.pricePerDay)}/day · ${escapeHTML(car.category)}</p>
+        <p>${escapeHTML(car.specs?.fuel || 'petrol')} · ${escapeHTML(car.specs?.transmission || 'Manual')} · ${escapeHTML(car.specs?.seats || 5)} seats</p>
+      </div>
+      <div class="admin-car-item__actions">
+        <button type="button" class="btn btn--outline btn--sm" data-admin-edit-car="${escapeHTML(car._id)}">Edit</button>
+        <button type="button" class="btn btn--danger btn--sm" data-admin-delete-car="${escapeHTML(car._id)}">Delete</button>
+      </div>
+    </article>`).join('');
+}
+
+function setAdminCarPreview(src) {
+  const preview = document.getElementById('admin-car-preview');
+  if (!preview) return;
+  if (src) {
+    preview.src = src;
+    preview.hidden = false;
+  } else {
+    preview.removeAttribute('src');
+    preview.hidden = true;
+  }
+}
+
+function resetAdminCarForm() {
+  const form = document.getElementById('admin-car-form');
+  form?.reset();
+  document.getElementById('admin-car-id').value = '';
+  document.getElementById('admin-car-form-title').textContent = 'Add a car';
+  document.getElementById('admin-car-save').textContent = 'Save car';
+  document.getElementById('admin-car-cancel').hidden = true;
+  document.getElementById('admin-car-seats').value = '5';
+  document.getElementById('admin-car-fuel').value = 'petrol';
+  document.getElementById('admin-car-transmission').value = 'Manual';
+  document.getElementById('admin-car-status').textContent = '';
+  if (form) {
+    delete form.dataset.origUrl;
+    delete form.dataset.origPublicId;
+  }
+  setAdminCarPreview('');
+}
+
+function editAdminCar(id) {
+  const car = adminCarsCache.find((c) => String(c._id) === String(id));
+  if (!car) return;
+  const form = document.getElementById('admin-car-form');
+  document.getElementById('admin-car-id').value = car._id;
+  document.getElementById('admin-car-name').value = car.name || '';
+  document.getElementById('admin-car-brand').value = car.brand || '';
+  document.getElementById('admin-car-plate').value = car.plate || '';
+  document.getElementById('admin-car-price').value = car.pricePerDay || '';
+  document.getElementById('admin-car-category').value = car.category || '';
+  document.getElementById('admin-car-features').value = (car.features || []).join(', ');
+  document.getElementById('admin-car-fuel').value = car.specs?.fuel || 'petrol';
+  document.getElementById('admin-car-transmission').value = car.specs?.transmission || 'Manual';
+  document.getElementById('admin-car-seats').value = car.specs?.seats || 5;
+  document.getElementById('admin-car-url').value = car.imageUrl || '';
+  document.getElementById('admin-car-file').value = '';
+  form.dataset.origUrl = car.imageUrl || '';
+  form.dataset.origPublicId = car.imagePublicId || '';
+  document.getElementById('admin-car-form-title').textContent = `Edit ${car.name}`;
+  document.getElementById('admin-car-save').textContent = 'Save changes';
+  document.getElementById('admin-car-cancel').hidden = false;
+  setAdminCarPreview(car.imageUrl || '');
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function uploadAdminCarImage(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+  if (file.size > 8 * 1024 * 1024) throw new Error('Image must be under 8 MB.');
+  const sig = await adminApi('/api/cars/upload-signature', { method: 'POST', body: JSON.stringify({}) });
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('api_key', sig.apiKey);
+  fd.append('timestamp', sig.timestamp);
+  fd.append('folder', sig.folder);
+  fd.append('signature', sig.signature);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: 'POST', body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message || 'Image upload failed.');
+  return { imageUrl: data.secure_url, imagePublicId: data.public_id };
+}
+
+async function handleAdminCarSubmit(event) {
+  event.preventDefault();
+  const form = event.target;
+  const saveBtn = document.getElementById('admin-car-save');
+  const statusEl = document.getElementById('admin-car-status');
+  const origText = saveBtn.textContent;
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving...';
+  statusEl.textContent = '';
+
+  try {
+    const id = document.getElementById('admin-car-id').value;
+    const file = document.getElementById('admin-car-file').files?.[0];
+    const urlInput = document.getElementById('admin-car-url').value.trim();
+    let image = {};
+
+    if (file) {
+      statusEl.textContent = 'Uploading image...';
+      image = await uploadAdminCarImage(file);
+    } else if (urlInput) {
+      image.imageUrl = urlInput;
+      image.imagePublicId = id && urlInput === (form.dataset.origUrl || '') ? (form.dataset.origPublicId || '') : '';
+    } else if (id) {
+      image.imageUrl = form.dataset.origUrl || '';
+      image.imagePublicId = form.dataset.origPublicId || '';
+    } else {
+      throw new Error('Upload an image or paste an image URL.');
+    }
+
+    const payload = {
+      name: document.getElementById('admin-car-name').value.trim(),
+      brand: document.getElementById('admin-car-brand').value.trim(),
+      plate: document.getElementById('admin-car-plate').value.trim().toUpperCase(),
+      pricePerDay: Number(document.getElementById('admin-car-price').value),
+      category: document.getElementById('admin-car-category').value,
+      features: document.getElementById('admin-car-features').value.split(',').map((s) => s.trim()).filter(Boolean),
+      specs: {
+        fuel: document.getElementById('admin-car-fuel').value,
+        transmission: document.getElementById('admin-car-transmission').value,
+        seats: Number(document.getElementById('admin-car-seats').value),
+      },
+      ...image,
+    };
+
+    await adminApi(id ? `/api/cars/${encodeURIComponent(id)}` : '/api/cars', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    showPopupMessage(id ? 'Car updated.' : 'Car added to fleet.', 'success');
+    resetAdminCarForm();
+    await loadAdminCars();
+    fetchAndRenderCars(currentFilter);
+  } catch (error) {
+    statusEl.textContent = error.message;
+    statusEl.style.color = 'var(--error)';
+    showPopupMessage(error.message, 'error');
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = origText;
+  }
+}
+
+async function loadAdminMessages() {
+  const listEl = document.getElementById('admin-messages-list');
+  listEl.innerHTML = '<p class="my-bookings-empty">Loading messages...</p>';
+  const messages = await adminApi('/api/contact');
+  if (!messages.length) {
+    listEl.innerHTML = '<p class="my-bookings-empty">No contact messages yet.</p>';
+    return;
+  }
+  listEl.innerHTML = messages.map((m) => `
+    <article class="admin-row-card">
+      <div class="admin-row-card__top">
+        <strong>${escapeHTML(m.name)}</strong>
+        ${mailPillHtml(m.emailNotification)}
+      </div>
+      <div class="admin-row-card__meta">${escapeHTML(m.email)} · ${escapeHTML(m.phone)} · ${escapeHTML(formatBookingDate(m.createdAt))}</div>
+      <div style="white-space:pre-wrap;font-size:0.9rem;">${escapeHTML(m.message)}</div>
+      ${m.emailNotification?.status === 'failed' ? `<div><button type="button" class="btn btn--outline btn--sm" data-admin-retry-contact="${escapeHTML(m._id)}">Retry owner email</button></div>` : ''}
+    </article>`).join('');
+}
+
+function setupAdminEvents() {
+  document.getElementById('admin-modal-close')?.addEventListener('click', closeAdminModal);
+  document.getElementById('admin-modal-overlay')?.addEventListener('click', closeAdminModal);
+  document.getElementById('admin-refresh-btn')?.addEventListener('click', () => {
+    loadAdminTab(adminActiveTab)
+      .then(() => showPopupMessage('Admin data refreshed.', 'success'))
+      .catch((err) => showPopupMessage(err.message, 'error'));
+  });
+
+  document.querySelectorAll('.admin-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+  });
+
+  document.getElementById('admin-booking-search')?.addEventListener('input', renderAdminBookings);
+  document.getElementById('admin-booking-filter')?.addEventListener('change', renderAdminBookings);
+  document.getElementById('admin-car-form')?.addEventListener('submit', handleAdminCarSubmit);
+  document.getElementById('admin-car-cancel')?.addEventListener('click', resetAdminCarForm);
+
+  document.getElementById('admin-car-url')?.addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    setAdminCarPreview(/^https?:\/\/.+/i.test(val) ? val : '');
+  });
+
+  document.getElementById('admin-car-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => setAdminCarPreview(String(reader.result || ''));
+      reader.readAsDataURL(file);
+    }
+  });
+
+  document.getElementById('admin-bookings-list')?.addEventListener('click', async (event) => {
+    const saveBtn = event.target.closest('[data-admin-save-status]');
+    const retryBtn = event.target.closest('[data-admin-retry-mail]');
+    const statusRetryBtn = event.target.closest('[data-admin-retry-status-mail]');
+    try {
+      if (saveBtn) {
+        const id = saveBtn.dataset.adminSaveStatus;
+        const select = document.querySelector(`[data-admin-status-select="${CSS.escape(id)}"]`);
+        if (!select) return;
+        await adminApi(`/api/bookings/${encodeURIComponent(id)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: select.value }),
+        });
+        showPopupMessage('Booking status updated.', 'success');
+        await loadAdminBookings();
+      }
+      if (retryBtn) {
+        await adminApi(`/api/bookings/${encodeURIComponent(retryBtn.dataset.adminRetryMail)}/retry-email`, {
+          method: 'POST',
+          body: JSON.stringify({ recipient: retryBtn.dataset.recipient }),
+        });
+        showPopupMessage('Email sent.', 'success');
+        await loadAdminBookings();
+      }
+      if (statusRetryBtn) {
+        await adminApi(`/api/bookings/${encodeURIComponent(statusRetryBtn.dataset.adminRetryStatusMail)}/retry-status-email`, {
+          method: 'POST',
+          body: JSON.stringify({}),
+        });
+        showPopupMessage('Status email sent.', 'success');
+        await loadAdminBookings();
+      }
+    } catch (err) {
+      showPopupMessage(err.message, 'error');
+    }
+  });
+
+  document.getElementById('admin-cars-list')?.addEventListener('click', async (event) => {
+    const editBtn = event.target.closest('[data-admin-edit-car]');
+    const delBtn = event.target.closest('[data-admin-delete-car]');
+    if (editBtn) editAdminCar(editBtn.dataset.adminEditCar);
+    if (delBtn) {
+      const car = adminCarsCache.find((c) => String(c._id) === String(delBtn.dataset.adminDeleteCar));
+      if (!car || !window.confirm(`Delete ${car.name}?`)) return;
+      try {
+        await adminApi(`/api/cars/${encodeURIComponent(car._id)}`, { method: 'DELETE' });
+        showPopupMessage('Car deleted.', 'success');
+        await loadAdminCars();
+        fetchAndRenderCars(currentFilter);
+      } catch (err) {
+        showPopupMessage(err.message, 'error');
+      }
+    }
+  });
+
+  document.getElementById('admin-messages-list')?.addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-admin-retry-contact]');
+    if (!btn) return;
+    try {
+      await adminApi(`/api/contact/${encodeURIComponent(btn.dataset.adminRetryContact)}/retry-email`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      showPopupMessage('Contact email sent.', 'success');
+      await loadAdminMessages();
+    } catch (err) {
+      showPopupMessage(err.message, 'error');
+    }
+  });
+
+  document.getElementById('admin-test-email-btn')?.addEventListener('click', async () => {
+    const to = window.prompt('Send test email to:');
+    if (!to) return;
+    try {
+      const res = await adminApi('/api/email/test', {
+        method: 'POST',
+        body: JSON.stringify({ to: to.trim() }),
+      });
+      showPopupMessage(res.message || 'Test email sent.', 'success');
+    } catch (err) {
+      showPopupMessage(err.message, 'error');
+    }
+  });
+}
+
+// ============================================================
+// Initialization & Public Fleet
+// ============================================================
 document.addEventListener('DOMContentLoaded', () => {
   initializeTheme();
   fetchAndRenderCars();
   setupEventListeners();
   setupScrollEffects();
+  setupScrollSpy();
   setDefaultDates();
   setupSearch('hero-search-input', 'hero-search-results', 'hero-search-button');
   renderAuthButtons();
   renderMobileAuthButton();
   setupLoginModalEvents();
+  setupAdminEvents();
   setupSmoothScroll();
   loadCurrentUser().then(() => {
     renderAuthButtons();
@@ -575,7 +1062,7 @@ async function getFleetCars() {
   return fleetCarsRequest;
 }
 
-const FALLBACK_CAR_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='400' viewBox='0 0 640 400'%3E%3Crect width='640' height='400' fill='%23111111'/%3E%3Ctext x='50%25' y='50%25' fill='%2371717a' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3EDriveNova%3C/text%3E%3C/svg%3E";
+const FALLBACK_CAR_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='400' viewBox='0 0 640 400'%3E%3Crect width='640' height='400' fill='%23111114'/%3E%3Ctext x='50%25' y='50%25' fill='%2371717a' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3EDriveNova%3C/text%3E%3C/svg%3E";
 
 async function fetchAndRenderCars(filter = 'all') {
   const carsContainer = document.getElementById('cars-container');
@@ -622,7 +1109,7 @@ async function fetchAndRenderCars(filter = 'all') {
     cars.forEach((car, index) => {
       const card = createCarCard(car);
       carsContainer.appendChild(card);
-      setTimeout(() => card.classList.add('visible'), Math.min(index * 40, 320));
+      setTimeout(() => card.classList.add('visible'), Math.min(index * 40, 280));
     });
   } catch (error) {
     console.error('Failed to fetch cars:', error);
@@ -632,7 +1119,7 @@ async function fetchAndRenderCars(filter = 'all') {
 
 function createCarCard(car) {
   const card = document.createElement('article');
-  card.className = 'car-card';
+  card.className = 'car-card glass-surface';
   card.dataset.carName = car.name || '';
 
   const imageWrap = document.createElement('div');
@@ -661,16 +1148,12 @@ function createCarCard(car) {
 
   const price = document.createElement('div');
   price.className = 'car-card__price';
-  price.innerHTML = `₹${(Number(car.pricePerDay) || 0).toLocaleString('en-IN')} <span>/ day</span>`;
+  price.innerHTML = `${formatMoney(car.pricePerDay)} <span>/ day</span>`;
 
   const specs = car.specs || {};
   const specsRow = document.createElement('div');
   specsRow.className = 'car-card__specs';
-  [
-    specs.fuel || 'Petrol',
-    specs.transmission || 'Manual',
-    `${specs.seats || 5} seats`,
-  ].forEach((value) => {
+  [specs.fuel || 'Petrol', specs.transmission || 'Manual', `${specs.seats || 5} seats`].forEach((value) => {
     const item = document.createElement('span');
     item.className = 'spec-item';
     item.textContent = value;
@@ -767,17 +1250,18 @@ function setupEventListeners() {
 
   const hamburger = document.getElementById('nav-hamburger');
   const navMenuMobile = document.getElementById('nav-menu-mobile');
+  const backdrop = document.getElementById('mobile-drawer-backdrop');
   if (hamburger && navMenuMobile) {
     hamburger.addEventListener('click', () => {
       const isOpen = navMenuMobile.classList.toggle('active');
       hamburger.classList.toggle('active', isOpen);
       hamburger.setAttribute('aria-expanded', String(isOpen));
+      if (backdrop) backdrop.hidden = !isOpen;
       if (isOpen) renderMobileAuthButton();
+      syncScrollLock();
     });
 
-    document.addEventListener('click', (event) => {
-      if (!event.target.closest('#header')) closeMobileMenu();
-    });
+    backdrop?.addEventListener('click', closeMobileMenu);
   }
 }
 
@@ -836,7 +1320,7 @@ function openLoginModal() {
   if (!loginModal) return;
   loginModal.classList.remove('hidden');
   loginModal.classList.add('visible');
-  document.body.style.overflow = 'hidden';
+  syncScrollLock();
   focusModal(loginModal, '#login-email');
 }
 
@@ -845,7 +1329,7 @@ function closeLoginModal() {
   if (!loginModal) return;
   loginModal.classList.remove('visible');
   loginModal.classList.add('hidden');
-  document.body.style.overflow = '';
+  syncScrollLock();
   restoreModalFocus();
 }
 
@@ -897,8 +1381,8 @@ async function handleBookingSubmit(event) {
       const emailsSent = result.emails?.owner?.status === 'sent' && result.emails?.customer?.status === 'sent';
       showPopupMessage(
         emailsSent
-          ? 'Booking confirmed! Confirmation emails have been sent.'
-          : 'Booking saved and confirmed, though an email could not be delivered.',
+          ? 'Booking confirmed! Confirmation emails sent.'
+          : 'Booking confirmed, though an email could not be sent.',
         emailsSent ? 'success' : 'warning'
       );
       currentSelectedCar = null;
@@ -946,9 +1430,7 @@ async function handleContactSubmit(event) {
     button.disabled = true;
     button.innerHTML = `Sending ${createButtonSpinner()}`;
   }
-  if (statusEl) {
-    statusEl.textContent = '';
-  }
+  if (statusEl) statusEl.textContent = '';
 
   try {
     const res = await fetch(`${API_BASE_URL}/api/contact`, {
@@ -963,7 +1445,7 @@ async function handleContactSubmit(event) {
     showPopupMessage(
       data.emailStatus === 'sent'
         ? 'Message sent! We will get back to you soon.'
-        : 'Message saved, but the email notification failed.',
+        : 'Message saved, but email notification failed.',
       data.emailStatus === 'sent' ? 'success' : 'warning'
     );
     if (statusEl) {
@@ -1009,7 +1491,7 @@ function openBookingModal(name, price) {
 
   modal.classList.remove('hidden');
   modal.classList.add('visible');
-  document.body.style.overflow = 'hidden';
+  syncScrollLock();
   focusModal(modal, '#book-name');
 }
 
@@ -1024,7 +1506,7 @@ function closeBookingModal() {
     formStatus.textContent = '';
     formStatus.style.color = '';
   }
-  document.body.style.overflow = '';
+  syncScrollLock();
   currentSelectedCar = null;
   restoreModalFocus();
 }
@@ -1052,7 +1534,7 @@ function updateBookingTotal() {
   if (document.getElementById('gps-service')?.checked) total += 500 * days;
   if (document.getElementById('insurance-service')?.checked) total += 500 * days;
 
-  display.textContent = `₹${total.toLocaleString('en-IN')}`;
+  display.textContent = formatMoney(total);
   hidden.value = String(total);
 }
 
@@ -1065,13 +1547,16 @@ function showPopupMessage(message, type = 'info') {
   popup.setAttribute('role', 'status');
   popup.setAttribute('aria-live', 'polite');
   popup.textContent = message;
-  document.body.appendChild(popup);
 
-  requestAnimationFrame(() => popup.classList.add('visible'));
-  popupTimer = setTimeout(() => {
+  const dismiss = () => {
     popup.classList.remove('visible');
-    setTimeout(() => popup.remove(), 250);
-  }, type === 'success' ? 3500 : 3200);
+    setTimeout(() => popup.remove(), 240);
+  };
+  popup.addEventListener('click', dismiss);
+
+  document.body.appendChild(popup);
+  requestAnimationFrame(() => popup.classList.add('visible'));
+  popupTimer = setTimeout(dismiss, type === 'success' ? 3400 : 3200);
 }
 
 function initializeTheme() {
@@ -1098,7 +1583,7 @@ function syncThemeSwitches() {
 function updateTheme() {
   document.documentElement.setAttribute('data-color-scheme', isDarkMode ? 'dark' : 'light');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', isDarkMode ? '#000000' : '#f8fafc');
+  if (metaTheme) metaTheme.setAttribute('content', isDarkMode ? '#000000' : '#f4f6fb');
 }
 
 function setupScrollEffects() {
@@ -1107,6 +1592,32 @@ function setupScrollEffects() {
   const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 24);
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+function setupScrollSpy() {
+  const sections = ['home', 'fleet', 'about', 'contact']
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+  if (!sections.length) return;
+
+  const setActive = (id) => {
+    document.querySelectorAll('.nav__menu .nav__link').forEach((link) => {
+      link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
+    });
+  };
+
+  const onScroll = () => {
+    const headerH = document.getElementById('header')?.offsetHeight || 64;
+    const scrollPos = window.scrollY + headerH + 120;
+    let current = sections[0].id;
+    for (const section of sections) {
+      if (section.offsetTop <= scrollPos) current = section.id;
+    }
+    setActive(current);
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
 function setDefaultDates() {
@@ -1125,11 +1636,21 @@ function setDefaultDates() {
   }
 }
 
+function scrollToElement(el) {
+  if (!el) return;
+  const headerH = document.getElementById('header')?.offsetHeight || 64;
+  const top = el.getBoundingClientRect().top + window.scrollY - headerH - 12;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+
 function jumpToCarCard(carName) {
   const findAndScroll = () => {
     const card = Array.from(document.querySelectorAll('.car-card')).find((el) => el.dataset.carName === carName);
     if (!card) return false;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const headerH = document.getElementById('header')?.offsetHeight || 64;
+    const rect = card.getBoundingClientRect();
+    const targetTop = rect.top + window.scrollY - headerH - Math.max(20, (window.innerHeight - headerH - rect.height) / 2);
+    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
     card.classList.add('highlight');
     setTimeout(() => card.classList.remove('highlight'), 2600);
     return true;
@@ -1138,7 +1659,7 @@ function jumpToCarCard(carName) {
   if (!findAndScroll() && currentFilter !== 'all') {
     currentFilter = 'all';
     document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
-    fetchAndRenderCars('all').then(() => setTimeout(findAndScroll, 80));
+    fetchAndRenderCars('all').then(() => setTimeout(findAndScroll, 120));
   }
 }
 
@@ -1147,7 +1668,14 @@ function setupSearch(inputId, resultsId, buttonId) {
   const resultsContainer = document.getElementById(resultsId);
   const button = document.getElementById(buttonId);
   let debounceTimer;
+  let activeIndex = -1;
   if (!input || !resultsContainer) return;
+
+  function setOpen(open) {
+    resultsContainer.style.display = open ? 'block' : 'none';
+    input.setAttribute('aria-expanded', String(open));
+    if (!open) activeIndex = -1;
+  }
 
   function getMatches(query) {
     const q = query.toLowerCase();
@@ -1158,13 +1686,22 @@ function setupSearch(inputId, resultsId, buttonId) {
     );
   }
 
+  function updateFocus() {
+    const items = [...resultsContainer.querySelectorAll('.search-result-item[role="option"]')];
+    items.forEach((item, idx) => item.classList.toggle('is-focused', idx === activeIndex));
+    if (activeIndex >= 0 && items[activeIndex]) {
+      items[activeIndex].scrollIntoView({ block: 'nearest' });
+    }
+  }
+
   function showSuggestions(query) {
     if (!query) {
-      resultsContainer.style.display = 'none';
+      setOpen(false);
       return;
     }
     const filteredCars = getMatches(query);
     resultsContainer.innerHTML = '';
+    activeIndex = -1;
 
     if (!filteredCars.length) {
       const empty = document.createElement('div');
@@ -1173,34 +1710,36 @@ function setupSearch(inputId, resultsId, buttonId) {
       empty.style.cursor = 'default';
       empty.textContent = `No cars found for "${query}"`;
       resultsContainer.appendChild(empty);
-      resultsContainer.style.display = 'block';
+      setOpen(true);
       return;
     }
 
-    filteredCars.slice(0, 8).forEach((car) => {
+    filteredCars.forEach((car) => {
       const item = document.createElement('div');
       item.className = 'search-result-item';
       item.setAttribute('role', 'option');
+      item.dataset.carName = car.name;
       const nameSpan = document.createElement('span');
+      nameSpan.className = 'search-result-name';
       nameSpan.textContent = car.name;
       const metaSpan = document.createElement('span');
       metaSpan.className = 'search-result-meta';
-      metaSpan.textContent = `₹${Number(car.pricePerDay || 0).toLocaleString('en-IN')}/day`;
+      metaSpan.textContent = `${formatMoney(car.pricePerDay)}/day`;
       item.append(nameSpan, metaSpan);
 
       item.addEventListener('click', () => {
         input.value = car.name;
-        resultsContainer.style.display = 'none';
+        setOpen(false);
         jumpToCarCard(car.name);
       });
       resultsContainer.appendChild(item);
     });
-    resultsContainer.style.display = 'block';
+    setOpen(true);
   }
 
   input.addEventListener('input', () => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => showSuggestions(input.value.trim()), 200);
+    debounceTimer = setTimeout(() => showSuggestions(input.value.trim()), 180);
   });
 
   input.addEventListener('focus', () => {
@@ -1210,17 +1749,36 @@ function setupSearch(inputId, resultsId, buttonId) {
   const runSearch = () => {
     const query = input.value.trim();
     if (!query) {
-      document.getElementById('fleet')?.scrollIntoView({ behavior: 'smooth' });
+      scrollToElement(document.getElementById('fleet'));
+      return;
+    }
+    const items = [...resultsContainer.querySelectorAll('.search-result-item[role="option"]')];
+    if (activeIndex >= 0 && items[activeIndex]) {
+      const name = items[activeIndex].dataset.carName;
+      input.value = name;
+      setOpen(false);
+      jumpToCarCard(name);
       return;
     }
     const matches = getMatches(query);
-    resultsContainer.style.display = 'none';
+    setOpen(false);
     if (matches.length) jumpToCarCard(matches[0].name);
     else showPopupMessage(`No cars matched "${query}".`, 'info');
   };
 
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
+    const items = [...resultsContainer.querySelectorAll('.search-result-item[role="option"]')];
+    if (event.key === 'ArrowDown' && items.length) {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % items.length;
+      updateFocus();
+    } else if (event.key === 'ArrowUp' && items.length) {
+      event.preventDefault();
+      activeIndex = activeIndex <= 0 ? items.length - 1 : activeIndex - 1;
+      updateFocus();
+    } else if (event.key === 'Escape') {
+      setOpen(false);
+    } else if (event.key === 'Enter') {
       event.preventDefault();
       runSearch();
     }
@@ -1230,7 +1788,7 @@ function setupSearch(inputId, resultsId, buttonId) {
 
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.search-container')) {
-      resultsContainer.style.display = 'none';
+      setOpen(false);
     }
   });
 
@@ -1242,7 +1800,6 @@ function setupSearch(inputId, resultsId, buttonId) {
 }
 
 function setupSmoothScroll() {
-  const header = document.getElementById('header');
   document.querySelectorAll('a[href^="#"]').forEach((link) => {
     link.addEventListener('click', function (event) {
       const targetId = this.getAttribute('href');
@@ -1251,10 +1808,14 @@ function setupSmoothScroll() {
       if (!targetElement) return;
 
       event.preventDefault();
-      closeMobileMenu();
-      const offset = (header ? header.offsetHeight : 68) + 8;
-      const top = targetElement.getBoundingClientRect().top + window.scrollY - offset;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      const wasMenuOpen = document.getElementById('nav-menu-mobile')?.classList.contains('active');
+      if (wasMenuOpen) {
+        closeMobileMenu();
+        // Wait a frame for scroll-lock removal so mobile browsers actually scroll.
+        requestAnimationFrame(() => scrollToElement(targetElement));
+      } else {
+        scrollToElement(targetElement);
+      }
     });
   });
 }
