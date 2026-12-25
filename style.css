@@ -397,7 +397,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   }
 }
 
-/* HERO — full viewport, seamless page background */
+/* HERO — full viewport, translucent car image over seamless page background */
 .hero {
   min-height: 100vh;
   min-height: 100svh;
@@ -410,7 +410,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 
 .hero::before {
-  content: none;
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('https://res.cloudinary.com/dtvyar9as/image/upload/v1755343600/Mercedes_S-Class_gmgynk.jpg');
+  background-size: cover;
+  background-position: center;
+  opacity: 0.14;
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 48%, #000 35%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 48%, #000 35%, transparent 90%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-color-scheme="dark"] .hero::before {
+  opacity: 0.18;
 }
 
 .hero__inner {

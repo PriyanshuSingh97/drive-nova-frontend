@@ -1742,7 +1742,14 @@ function setupSearch(inputId, resultsId, buttonId) {
 
   function getMatches(query) {
     const q = query.toLowerCase();
-    return (fleetCarsCache || []).filter((car) =>
+    const list = fleetCarsCache || [];
+    if (q.length <= 2) {
+      return list.filter((car) =>
+        String(car.name || '').toLowerCase().startsWith(q) ||
+        String(car.brand || '').toLowerCase().startsWith(q)
+      );
+    }
+    return list.filter((car) =>
       String(car.name || '').toLowerCase().includes(q) ||
       String(car.brand || '').toLowerCase().includes(q) ||
       String(car.category || '').toLowerCase().includes(q)
