@@ -256,15 +256,24 @@ function buildAuthButtons(onAction) {
 
     frag.append(bookingsBtn, logoutBtn);
   } else {
+    const adminLoginBtn = document.createElement('button');
+    adminLoginBtn.textContent = 'Admin';
+    adminLoginBtn.className = 'nav-auth-btn';
+    adminLoginBtn.type = 'button';
+    adminLoginBtn.addEventListener('click', () => {
+      onAction?.();
+      openLoginModal('admin');
+    });
+
     const loginBtn = document.createElement('button');
     loginBtn.textContent = 'Login';
     loginBtn.className = 'nav-auth-btn is-primary';
     loginBtn.type = 'button';
     loginBtn.addEventListener('click', () => {
       onAction?.();
-      openLoginModal();
+      openLoginModal('login');
     });
-    frag.appendChild(loginBtn);
+    frag.append(adminLoginBtn, loginBtn);
   }
   return frag;
 }
@@ -326,6 +335,43 @@ async function handleEmailLogin(event) {
   } finally {
     loginButton.disabled = false;
     loginButton.innerHTML = originalButtonText;
+  }
+}
+
+async function handleAdminLoginSubmit(event) {
+  event.preventDefault();
+  const btn = event.target.querySelector('button[type="submit"]');
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `Signing in ${createButtonSpinner()}`;
+
+  const email = document.getElementById('admin-login-email').value.trim();
+  const password = document.getElementById('admin-login-password').value;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Admin login failed.');
+    if (data.user?.role !== 'admin' || !data.token) {
+      throw new Error('This account does not have administrator access.');
+    }
+
+    localStorage.setItem('jwt_token', data.token);
+    currentUser = data.user;
+    event.target.reset();
+    closeLoginModal();
+    renderAuthButtons();
+    showPopupMessage('Signed in as Admin.', 'success');
+    openAdminModal();
+  } catch (error) {
+    showPopupMessage(error.message || 'Admin login failed.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalText;
   }
 }
 
@@ -1355,6 +1401,7 @@ function setupLoginModalEvents() {
 
   document.getElementById('email-login-form')?.addEventListener('submit', handleEmailLogin);
   document.getElementById('email-register-form')?.addEventListener('submit', handleEmailRegister);
+  document.getElementById('admin-login-form')?.addEventListener('submit', handleAdminLoginSubmit);
 
   ['google-login-login', 'google-login-register'].forEach((id) => {
     const btn = document.getElementById(id);
@@ -1383,12 +1430,14 @@ function setupLoginModalEvents() {
   });
 }
 
-function openLoginModal() {
+function openLoginModal(tab = 'login') {
   const loginModal = document.getElementById('login-modal');
   if (!loginModal) return;
+  showAuthTab(tab);
   loginModal.classList.remove('hidden');
   loginModal.classList.add('visible');
-  focusModal(loginModal, '#login-email');
+  const focusTarget = tab === 'admin' ? '#admin-login-email' : tab === 'register' ? '#register-username' : '#login-email';
+  focusModal(loginModal, focusTarget);
 }
 
 function closeLoginModal() {
