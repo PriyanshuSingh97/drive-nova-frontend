@@ -256,15 +256,6 @@ function buildAuthButtons(onAction) {
 
     frag.append(bookingsBtn, logoutBtn);
   } else {
-    const adminLoginBtn = document.createElement('button');
-    adminLoginBtn.textContent = 'Admin';
-    adminLoginBtn.className = 'nav-auth-btn';
-    adminLoginBtn.type = 'button';
-    adminLoginBtn.addEventListener('click', () => {
-      onAction?.();
-      openLoginModal('admin');
-    });
-
     const loginBtn = document.createElement('button');
     loginBtn.textContent = 'Login';
     loginBtn.className = 'nav-auth-btn is-primary';
@@ -273,7 +264,7 @@ function buildAuthButtons(onAction) {
       onAction?.();
       openLoginModal('login');
     });
-    frag.append(adminLoginBtn, loginBtn);
+    frag.appendChild(loginBtn);
   }
   return frag;
 }
