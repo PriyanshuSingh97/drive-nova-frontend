@@ -210,7 +210,7 @@ function createButtonSpinner() {
   return '<span class="spinner" aria-hidden="true"></span>';
 }
 
-// Navigation menu helper (mirrors portfolio)
+// Navigation menu helper 
 const mobileNavQuery = window.matchMedia('(max-width: 960px)');
 function setMenuOpen(open) {
   const navList = document.getElementById('nav-ul');
